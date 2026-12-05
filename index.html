@@ -77,11 +77,12 @@
               <tr class="bg-slate-950/80 border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400 select-none">
                 <th class="py-3.5 px-4 font-bold sticky left-0 bg-slate-950 z-10 cursor-pointer hover:text-white" onclick="sortSeason('name')">Player</th>
                 <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-white" onclick="sortSeason('gp')" title="Games Played (Excludes DNP)">GP</th>
-                <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-emerald-400 text-emerald-400" onclick="sortSeason('totalTD')" title="Total TDs (Rec + Rush + Pass)">TOT TD</th>
+                <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-emerald-400 text-emerald-400" onclick="sortSeason('totalTD')" title="Total TDs (Rec + Rush + Pass + Def)">TOT TD</th>
                 <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-white" onclick="sortSeason('recTD')">REC TD</th>
                 <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-white" onclick="sortSeason('rushTD')" title="Includes Kick/Punt Return TDs">RUSH TD*</th>
                 <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-white" onclick="sortSeason('retTD')" title="Kick/Punt Return TDs (Also counted in Rush TD)">RET TD</th>
                 <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-white" onclick="sortSeason('passTD')">PASS TD</th>
+                <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-sky-400 text-sky-400" onclick="sortSeason('defTD')">DEF TD</th>
                 <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-white" onclick="sortSeason('ff')">FF</th>
                 <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-white" onclick="sortSeason('intCaught')">INT</th>
                 <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-rose-400" onclick="sortSeason('intThrown')">INT THROWN</th>
@@ -196,6 +197,7 @@
                   <th class="py-3 px-2 font-bold text-center">RUSH TD</th>
                   <th class="py-3 px-2 font-bold text-center text-amber-400">RET TD (+Rush)</th>
                   <th class="py-3 px-2 font-bold text-center">PASS TD</th>
+                  <th class="py-3 px-2 font-bold text-center text-sky-400">DEF TD</th>
                   <th class="py-3 px-2 font-bold text-center">FF</th>
                   <th class="py-3 px-2 font-bold text-center">INT</th>
                   <th class="py-3 px-2 font-bold text-center">INT THROWN</th>
@@ -332,6 +334,7 @@
             rushTD: document.getElementById(`rushTD-${p}`).value,
             retTD: document.getElementById(`retTD-${p}`).value,
             passTD: document.getElementById(`passTD-${p}`).value,
+            defTD: document.getElementById(`defTD-${p}`).value,
             ff: document.getElementById(`ff-${p}`).value,
             intCaught: document.getElementById(`intCaught-${p}`).value,
             intThrown: document.getElementById(`intThrown-${p}`).value,
@@ -340,7 +343,7 @@
       });
 
       tbody.innerHTML = roster.map(player => {
-        const d = currentDraft[player] || { dnp: false, recTD: 0, rushTD: 0, retTD: 0, passTD: 0, ff: 0, intCaught: 0, intThrown: 0 };
+        const d = currentDraft[player] || { dnp: false, recTD: 0, rushTD: 0, retTD: 0, passTD: 0, defTD: 0, ff: 0, intCaught: 0, intThrown: 0 };
         return `
           <tr id="row-${player}" class="transition ${d.dnp ? 'bg-slate-950/80 opacity-50' : 'hover:bg-slate-800/30'}">
             <td class="py-2.5 px-4 font-bold text-white sticky left-0 bg-slate-900 z-10">${player}</td>
@@ -348,7 +351,7 @@
               <input type="checkbox" id="dnp-${player}" ${d.dnp ? 'checked' : ''} onchange="toggleDnpRow('${player}')"
                 class="w-4 h-4 accent-rose-500 rounded cursor-pointer" />
             </td>
-            ${['recTD', 'rushTD', 'retTD', 'passTD', 'ff', 'intCaught', 'intThrown'].map(stat => `
+            ${['recTD', 'rushTD', 'retTD', 'passTD', 'defTD', 'ff', 'intCaught', 'intThrown'].map(stat => `
               <td class="py-2 px-1.5 text-center">
                 <input type="number" id="${stat}-${player}" value="${d[stat]}" min="0" ${d.dnp ? 'disabled' : ''}
                   onfocus="this.select()"
@@ -365,7 +368,7 @@
       const row = document.getElementById(`row-${player}`);
       row.classList.toggle("bg-slate-950/80", isDnp);
       row.classList.toggle("opacity-50", isDnp);
-      ['recTD', 'rushTD', 'retTD', 'passTD', 'ff', 'intCaught', 'intThrown'].forEach(stat => {
+      ['recTD', 'rushTD', 'retTD', 'passTD', 'defTD', 'ff', 'intCaught', 'intThrown'].forEach(stat => {
         const inp = document.getElementById(`${stat}-${player}`);
         inp.disabled = isDnp;
       });
@@ -389,7 +392,7 @@
       document.getElementById("teamBScore").value = 0;
       getAllRosterPlayers().forEach(p => {
         document.getElementById(`dnp-${p}`).checked = false;
-        ['recTD', 'rushTD', 'retTD', 'passTD', 'ff', 'intCaught', 'intThrown'].forEach(s => {
+        ['recTD', 'rushTD', 'retTD', 'passTD', 'defTD', 'ff', 'intCaught', 'intThrown'].forEach(s => {
           document.getElementById(`${s}-${p}`).value = 0;
         });
         toggleDnpRow(p);
@@ -416,6 +419,7 @@
           const retTD = parseInt(document.getElementById(`retTD-${p}`).value) || 0;
           const rushTD = pureRushTD + retTD;
           const passTD = parseInt(document.getElementById(`passTD-${p}`).value) || 0;
+          const defTD = parseInt(document.getElementById(`defTD-${p}`).value) || 0;
           const ff = parseInt(document.getElementById(`ff-${p}`).value) || 0;
           const intCaught = parseInt(document.getElementById(`intCaught-${p}`).value) || 0;
           const intThrown = parseInt(document.getElementById(`intThrown-${p}`).value) || 0;
@@ -426,6 +430,7 @@
             rushTD,
             retTD,
             passTD,
+            defTD,
             ff,
             intCaught,
             intThrown
@@ -508,14 +513,14 @@
       const roster = getAllRosterPlayers();
       const statsMap = {};
       roster.forEach(p => {
-        statsMap[p] = { name: p, gp: 0, recTD: 0, rushTD: 0, retTD: 0, passTD: 0, ff: 0, intCaught: 0, intThrown: 0, totalTD: 0 };
+        statsMap[p] = { name: p, gp: 0, recTD: 0, rushTD: 0, retTD: 0, passTD: 0, defTD: 0, ff: 0, intCaught: 0, intThrown: 0, totalTD: 0 };
       });
 
       games.forEach(g => {
         if (!g.players) return;
         Object.entries(g.players).forEach(([player, s]) => {
           if (!statsMap[player]) {
-            statsMap[player] = { name: player, gp: 0, recTD: 0, rushTD: 0, retTD: 0, passTD: 0, ff: 0, intCaught: 0, intThrown: 0, totalTD: 0 };
+            statsMap[player] = { name: player, gp: 0, recTD: 0, rushTD: 0, retTD: 0, passTD: 0, defTD: 0, ff: 0, intCaught: 0, intThrown: 0, totalTD: 0 };
           }
           if (!s.dnp) {
             statsMap[player].gp += 1;
@@ -523,10 +528,11 @@
             statsMap[player].rushTD += (s.rushTD || 0);
             statsMap[player].retTD += (s.retTD || 0);
             statsMap[player].passTD += (s.passTD || 0);
+            statsMap[player].defTD += (s.defTD || 0);
             statsMap[player].ff += (s.ff || 0);
             statsMap[player].intCaught += (s.intCaught || 0);
             statsMap[player].intThrown += (s.intThrown || 0);
-            statsMap[player].totalTD += (s.recTD || 0) + (s.rushTD || 0) + (s.passTD || 0);
+            statsMap[player].totalTD += (s.recTD || 0) + (s.rushTD || 0) + (s.passTD || 0) + (s.defTD || 0);
           }
         });
       });
@@ -541,6 +547,7 @@
             rushTD: r.gp > 0 ? +(r.rushTD / div).toFixed(1) : 0,
             retTD: r.gp > 0 ? +(r.retTD / div).toFixed(1) : 0,
             passTD: r.gp > 0 ? +(r.passTD / div).toFixed(1) : 0,
+            defTD: r.gp > 0 ? +(r.defTD / div).toFixed(1) : 0,
             ff: r.gp > 0 ? +(r.ff / div).toFixed(1) : 0,
             intCaught: r.gp > 0 ? +(r.intCaught / div).toFixed(1) : 0,
             intThrown: r.gp > 0 ? +(r.intThrown / div).toFixed(1) : 0,
@@ -569,6 +576,7 @@
           <td class="py-3 px-3 text-center font-semibold text-slate-200">${r.rushTD}</td>
           <td class="py-3 px-3 text-center text-slate-300">${r.retTD}</td>
           <td class="py-3 px-3 text-center font-semibold text-slate-200">${r.passTD}</td>
+          <td class="py-3 px-3 text-center font-semibold text-sky-400">${r.defTD}</td>
           <td class="py-3 px-3 text-center text-slate-300">${r.ff}</td>
           <td class="py-3 px-3 text-center text-slate-300">${r.intCaught}</td>
           <td class="py-3 px-3 text-center text-rose-400/90">${r.intThrown}</td>
@@ -630,6 +638,7 @@
                       <th class="py-2.5 px-3 font-bold text-center">RUSH TD*</th>
                       <th class="py-2.5 px-3 font-bold text-center">RET TD</th>
                       <th class="py-2.5 px-3 font-bold text-center">PASS TD</th>
+                      <th class="py-2.5 px-3 font-bold text-center">DEF TD</th>
                       <th class="py-2.5 px-3 font-bold text-center">FF</th>
                       <th class="py-2.5 px-3 font-bold text-center">INT</th>
                       <th class="py-2.5 px-3 font-bold text-center">INT THROWN</th>
@@ -648,9 +657,11 @@
                             <td class="py-2.5 px-3 text-center font-mono text-xs">DNP</td>
                             <td class="py-2.5 px-3 text-center font-mono text-xs">DNP</td>
                             <td class="py-2.5 px-3 text-center font-mono text-xs">DNP</td>
+                            <td class="py-2.5 px-3 text-center font-mono text-xs">DNP</td>
                           </tr>
                         `;
                       }
+                      const defTD = s.defTD || 0;
                       return `
                         <tr class="hover:bg-slate-800/30">
                           <td class="py-2.5 px-4 font-bold text-white sticky left-0 bg-slate-900 z-10">${name}</td>
@@ -658,6 +669,7 @@
                           <td class="py-2.5 px-3 text-center ${s.rushTD > 0 ? 'text-emerald-400 font-bold' : 'text-slate-400'}">${s.rushTD}</td>
                           <td class="py-2.5 px-3 text-center ${s.retTD > 0 ? 'text-amber-400 font-bold' : 'text-slate-400'}">${s.retTD}</td>
                           <td class="py-2.5 px-3 text-center ${s.passTD > 0 ? 'text-emerald-400 font-bold' : 'text-slate-400'}">${s.passTD}</td>
+                          <td class="py-2.5 px-3 text-center ${defTD > 0 ? 'text-sky-400 font-bold' : 'text-slate-400'}">${defTD}</td>
                           <td class="py-2.5 px-3 text-center ${s.ff > 0 ? 'text-sky-400 font-bold' : 'text-slate-400'}">${s.ff}</td>
                           <td class="py-2.5 px-3 text-center ${s.intCaught > 0 ? 'text-sky-400 font-bold' : 'text-slate-400'}">${s.intCaught}</td>
                           <td class="py-2.5 px-3 text-center ${s.intThrown > 0 ? 'text-rose-400 font-bold' : 'text-slate-400'}">${s.intThrown}</td>
