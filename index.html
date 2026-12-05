@@ -5,19 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>HFL Stats — Football Stat Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Inter', sans-serif; background-color: #090d16; color: #f8fafc; }
+    body { font-family: system-ui, -apple-system, sans-serif; background-color: #090d16; color: #f8fafc; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
-    ::-webkit-scrollbar { height: 6px; width: 6px; }
-    ::-webkit-scrollbar-track { background: #0f172a; }
-    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
   <!-- Top Navbar -->
-  <header class="bg-slate-900/90 border-b border-slate-800 sticky top-0 z-30 backdrop-blur">
+  <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-30">
     <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-black text-lg">
@@ -27,7 +23,7 @@
           <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">HFL STATS</h1>
           <div class="flex items-center gap-2 text-xs text-slate-400">
             <span id="syncBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 font-medium">
-              <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Connecting...
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Loading...
             </span>
             <span id="gamesCountHeader">0 Games Logged</span>
           </div>
@@ -36,13 +32,13 @@
 
       <!-- Navigation Tabs -->
       <nav class="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
-        <button onclick="switchTab('season')" id="tab-season" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold transition bg-emerald-500 text-slate-950">
+        <button onclick="switchTab('season')" id="tab-season" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-emerald-500 text-slate-950">
           Season Stats
         </button>
-        <button onclick="switchTab('games')" id="tab-games" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold transition text-slate-300 hover:text-white">
+        <button onclick="switchTab('games')" id="tab-games" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold text-slate-300 hover:text-white">
           Game Log
         </button>
-        <button onclick="switchTab('entry')" id="tab-entry" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold transition text-slate-300 hover:text-white flex items-center gap-1.5">
+        <button onclick="switchTab('entry')" id="tab-entry" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold text-slate-300 hover:text-white flex items-center gap-1.5">
           <span id="lockIcon">🔒</span> Log Game
         </button>
       </nav>
@@ -54,43 +50,41 @@
 
     <!-- ==================== TAB 1: SEASON LEADERBOARD ==================== -->
     <section id="view-season" class="space-y-5">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900/70 border border-slate-800 p-4 rounded-2xl">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900 border border-slate-800 p-4 rounded-2xl">
         <div>
           <h2 class="text-lg font-bold text-white">Season Leaderboard</h2>
-          <p class="text-xs text-slate-400 mt-0.5">Note: Kick/Punt Return TDs automatically count toward Rushing TDs. Click any column to sort.</p>
+          <p class="text-xs text-slate-400 mt-0.5">Kick/Punt Return TDs automatically count toward Rushing TDs. Tap any column to sort.</p>
         </div>
         <div class="flex items-center gap-2 bg-slate-950 p-1 rounded-xl border border-slate-800 self-start">
-          <button onclick="setSeasonMode('totals')" id="btn-mode-totals" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white transition">
+          <button onclick="setSeasonMode('totals')" id="btn-mode-totals" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white">
             Season Totals
           </button>
-          <button onclick="setSeasonMode('perGame')" id="btn-mode-perGame" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">
+          <button onclick="setSeasonMode('perGame')" id="btn-mode-perGame" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white">
             Per Game Avg
           </button>
         </div>
       </div>
 
       <!-- Leaderboard Table -->
-      <div class="bg-slate-900/70 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="bg-slate-950/80 border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400 select-none">
-                <th class="py-3.5 px-4 font-bold sticky left-0 bg-slate-950 z-10 cursor-pointer hover:text-white" onclick="sortSeason('name')">Player</th>
-                <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-white" onclick="sortSeason('gp')" title="Games Played (Excludes DNP)">GP</th>
-                <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-emerald-400 text-emerald-400" onclick="sortSeason('totalTD')" title="Total TDs (Rec + Rush + Pass + Def)">TOT TD</th>
+              <tr class="bg-slate-950 border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400 select-none">
+                <th class="py-3.5 px-4 font-bold cursor-pointer hover:text-white" onclick="sortSeason('name')">Player</th>
+                <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-white" onclick="sortSeason('gp')">GP</th>
+                <th class="py-3.5 px-3 font-bold text-center cursor-pointer text-emerald-400" onclick="sortSeason('totalTD')">TOT TD</th>
                 <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-white" onclick="sortSeason('recTD')">REC TD</th>
-                <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-white" onclick="sortSeason('rushTD')" title="Includes Kick/Punt Return TDs">RUSH TD*</th>
-                <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-white" onclick="sortSeason('retTD')" title="Kick/Punt Return TDs (Also counted in Rush TD)">RET TD</th>
+                <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-white" onclick="sortSeason('rushTD')">RUSH TD*</th>
+                <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-white" onclick="sortSeason('retTD')">RET TD</th>
                 <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-white" onclick="sortSeason('passTD')">PASS TD</th>
-                <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-sky-400 text-sky-400" onclick="sortSeason('defTD')">DEF TD</th>
+                <th class="py-3.5 px-3 font-bold text-center cursor-pointer text-sky-400" onclick="sortSeason('defTD')">DEF TD</th>
                 <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-white" onclick="sortSeason('ff')">FF</th>
                 <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-white" onclick="sortSeason('intCaught')">INT</th>
                 <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-rose-400" onclick="sortSeason('intThrown')">INT THROWN</th>
               </tr>
             </thead>
-            <tbody id="seasonTableBody" class="divide-y divide-slate-800/70 text-sm tabular-nums">
-              <!-- Populated by JS -->
-            </tbody>
+            <tbody id="seasonTableBody" class="divide-y divide-slate-800 text-sm tabular-nums"></tbody>
           </table>
         </div>
       </div>
@@ -98,23 +92,24 @@
 
     <!-- ==================== TAB 2: GAME LOG & BOX SCORES ==================== -->
     <section id="view-games" class="hidden space-y-4">
-      <div class="flex items-center justify-between bg-slate-900/70 border border-slate-800 p-4 rounded-2xl">
+      <div class="flex items-center justify-between bg-slate-900 border border-slate-800 p-4 rounded-2xl">
         <div>
           <h2 class="text-lg font-bold text-white">Saved Games</h2>
-          <p class="text-xs text-slate-400 mt-0.5">Click any game card to view the full player box score & 3 Stars of the Game.</p>
+          <p class="text-xs text-slate-400 mt-0.5">Tap any game card to view the full player box score & 3 Stars of the Game.</p>
         </div>
+        <button onclick="refreshFromCloud()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">
+          ↻ Refresh
+        </button>
       </div>
 
-      <div id="gamesListContainer" class="space-y-4">
-        <!-- Populated by JS -->
-      </div>
+      <div id="gamesListContainer" class="space-y-4"></div>
     </section>
 
     <!-- ==================== TAB 3: LOG NEW GAME (PIN PROTECTED) ==================== -->
     <section id="view-entry" class="hidden space-y-5">
 
       <!-- PIN Gate -->
-      <div id="pinGate" class="max-w-md mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center space-y-4 shadow-xl mt-8">
+      <div id="pinGate" class="max-w-md mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center space-y-4 mt-8">
         <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-2xl mx-auto">
           🔐
         </div>
@@ -128,15 +123,14 @@
             onkeydown="if(event.key==='Enter') checkPin()" />
         </div>
         <p id="pinError" class="text-xs text-rose-400 hidden font-medium">Incorrect PIN. Try again.</p>
-        <button onclick="checkPin()" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">
+        <button onclick="checkPin()" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm">
           Unlock Stat Entry
         </button>
       </div>
 
-      <!-- Actual Entry Form (Hidden until unlocked) -->
+      <!-- Actual Entry Form -->
       <div id="entryFormContainer" class="hidden space-y-5">
-        <!-- Game Details & Final Score Card -->
-        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
             <h2 class="text-lg font-bold text-white">Log New Game</h2>
             <span class="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg font-medium">
@@ -147,41 +141,41 @@
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label class="block text-xs font-semibold text-slate-400 mb-1">Game Date</label>
-              <input type="date" id="gameDate" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+              <input type="date" id="gameDate" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
             </div>
             <div class="sm:col-span-2">
               <label class="block text-xs font-semibold text-slate-400 mb-1">Game Title / Matchup (Optional)</label>
-              <input type="text" id="gameTitle" placeholder="e.g. Week 1 - Team Owen vs Team Mick" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+              <input type="text" id="gameTitle" placeholder="e.g. Week 1 - Team Owen vs Team Mick" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
             </div>
           </div>
 
           <!-- Final Score Box -->
-          <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-4">
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
             <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 text-center">Final Score</div>
             <div class="grid grid-cols-11 items-center gap-2 max-w-xl mx-auto">
               <div class="col-span-5 space-y-1.5">
-                <input type="text" id="teamAName" value="Team 1" placeholder="Team 1 Name" class="w-full text-center bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-200 focus:outline-none focus:border-emerald-500" />
-                <input type="number" id="teamAScore" value="0" min="0" class="w-full text-center bg-slate-900 border border-slate-700 rounded-xl py-2 text-2xl font-black text-emerald-400 focus:outline-none focus:border-emerald-500" />
+                <input type="text" id="teamAName" value="Team 1" placeholder="Team 1 Name" class="w-full text-center bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-200" />
+                <input type="number" id="teamAScore" value="0" min="0" class="w-full text-center bg-slate-900 border border-slate-700 rounded-xl py-2 text-2xl font-black text-emerald-400" />
               </div>
               <div class="col-span-1 text-center font-black text-slate-500 text-sm">VS</div>
               <div class="col-span-5 space-y-1.5">
-                <input type="text" id="teamBName" value="Team 2" placeholder="Team 2 Name" class="w-full text-center bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-200 focus:outline-none focus:border-emerald-500" />
-                <input type="number" id="teamBScore" value="0" min="0" class="w-full text-center bg-slate-900 border border-slate-700 rounded-xl py-2 text-2xl font-black text-emerald-400 focus:outline-none focus:border-emerald-500" />
+                <input type="text" id="teamBName" value="Team 2" placeholder="Team 2 Name" class="w-full text-center bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-200" />
+                <input type="number" id="teamBScore" value="0" min="0" class="w-full text-center bg-slate-900 border border-slate-700 rounded-xl py-2 text-2xl font-black text-emerald-400" />
               </div>
             </div>
           </div>
         </div>
 
         <!-- Player Stats Entry Table -->
-        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
           <div class="p-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="text-sm font-bold text-white">Player Box Score Entry</h3>
-              <p class="text-xs text-slate-400">Toggle DNP for anyone who didn't play. Enter pure rushing TDs in RUSH TD—any RET TD will be added to it automatically.</p>
+              <p class="text-xs text-slate-400">Toggle DNP for anyone who didn't play. Pure rushing TDs go in RUSH TD—RET TDs add automatically.</p>
             </div>
             <div class="flex items-center gap-2">
-              <input type="text" id="newPlayerName" placeholder="Add new player..." class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500" />
-              <button onclick="addNewPlayer()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white transition">
+              <input type="text" id="newPlayerName" placeholder="Add new player..." class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+              <button onclick="addNewPlayer()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white">
                 + Add
               </button>
             </div>
@@ -191,7 +185,7 @@
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="bg-slate-950 border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
-                  <th class="py-3 px-4 font-bold sticky left-0 bg-slate-950 z-10">Player</th>
+                  <th class="py-3 px-4 font-bold">Player</th>
                   <th class="py-3 px-2 font-bold text-center">DNP</th>
                   <th class="py-3 px-2 font-bold text-center">REC TD</th>
                   <th class="py-3 px-2 font-bold text-center">RUSH TD</th>
@@ -203,44 +197,42 @@
                   <th class="py-3 px-2 font-bold text-center">INT THROWN</th>
                 </tr>
               </thead>
-              <tbody id="entryTableBody" class="divide-y divide-slate-800/70 text-sm">
-                <!-- Populated by JS -->
-              </tbody>
+              <tbody id="entryTableBody" class="divide-y divide-slate-800 text-sm"></tbody>
             </table>
           </div>
 
           <!-- 3 Stars of the Game Preview & Override -->
-          <div class="p-4 sm:p-5 bg-slate-950/90 border-t border-slate-800 space-y-3">
+          <div class="p-4 sm:p-5 bg-slate-950 border-t border-slate-800 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h4 class="text-sm font-bold text-amber-400 flex items-center gap-1.5">⭐ 3 Stars of the Game</h4>
+                <h4 class="text-sm font-bold text-amber-400">⭐ 3 Stars of the Game</h4>
                 <p class="text-[11px] text-slate-400">Auto-selected from game stats — or pick any player manually to override.</p>
               </div>
-              <button type="button" onclick="resetStarsToAuto()" class="text-xs font-semibold text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded-lg transition">
+              <button type="button" onclick="resetStarsToAuto()" class="text-xs font-semibold text-slate-300 bg-slate-800 px-2.5 py-1 rounded-lg">
                 Auto-Pick Best 3
               </button>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div class="bg-slate-900 border border-amber-500/30 rounded-xl p-3">
                 <label class="block text-[11px] font-extrabold uppercase tracking-wider text-amber-400 mb-1">⭐ 1st Star</label>
-                <select id="star1Select" onchange="markStarEdited(0)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white focus:outline-none focus:border-amber-400"></select>
+                <select id="star1Select" onchange="markStarEdited(0)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white"></select>
               </div>
-              <div class="bg-slate-900 border border-slate-700/80 rounded-xl p-3">
+              <div class="bg-slate-900 border border-slate-700 rounded-xl p-3">
                 <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-300 mb-1">⭐ 2nd Star</label>
-                <select id="star2Select" onchange="markStarEdited(1)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white focus:outline-none focus:border-amber-400"></select>
+                <select id="star2Select" onchange="markStarEdited(1)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white"></select>
               </div>
               <div class="bg-slate-900 border border-amber-700/40 rounded-xl p-3">
                 <label class="block text-[11px] font-extrabold uppercase tracking-wider text-amber-600 mb-1">⭐ 3rd Star</label>
-                <select id="star3Select" onchange="markStarEdited(2)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white focus:outline-none focus:border-amber-400"></select>
+                <select id="star3Select" onchange="markStarEdited(2)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white"></select>
               </div>
             </div>
           </div>
 
-          <div class="p-4 bg-slate-950/60 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
-            <button onclick="resetEntryForm()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 transition">
+          <div class="p-4 bg-slate-950 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <button onclick="resetEntryForm()" class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-bold text-slate-300">
               Clear Form
             </button>
-            <button onclick="saveGame()" id="saveGameBtn" class="px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition shadow-lg shadow-emerald-500/20">
+            <button onclick="saveGame()" id="saveGameBtn" class="px-6 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm">
               Save Game & Update Season Stats
             </button>
           </div>
@@ -250,10 +242,9 @@
 
   </main>
 
-  <!-- Firebase SDK + App Logic -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCG_Zz-Dj80ckx58DfpbYePJn55BAQfrAw",
@@ -271,7 +262,6 @@
     ];
 
     let isUnlocked = false;
-    let useFirebase = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
     let db = null;
     let games = [];
     let customPlayers = JSON.parse(localStorage.getItem("fb_custom_players") || "[]");
@@ -282,36 +272,26 @@
 
     document.getElementById("gameDate").valueAsDate = new Date();
 
-    if (useFirebase) {
+    const app = initializeApp(firebaseConfig);
+    db = getFirestore(app);
+
+    window.refreshFromCloud = async function() {
+      const badge = document.getElementById("syncBadge");
       try {
-        const app = initializeApp(firebaseConfig);
-        db = getFirestore(app);
-        const badge = document.getElementById("syncBadge");
-        badge.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium";
-        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Live Online Sync`;
-
         const q = query(collection(db, "games"), orderBy("createdAt", "desc"));
-        onSnapshot(q, (snapshot) => {
-          games = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-          renderAll();
-        }, (err) => {
-          console.error("Firestore permission/sync error:", err);
-          badge.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20 font-medium";
-          badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span> Enable Firestore Test Mode`;
-        });
+        const snapshot = await getDocs(q);
+        games = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        badge.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Live Online Sync`;
+        renderAll();
       } catch (err) {
-        console.error("Firebase init failed, falling back to local:", err);
-        useFirebase = false;
-        loadLocalGames();
+        console.error("Firestore load error:", err);
+        badge.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20 font-medium";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span> Sync Error`;
       }
-    } else {
-      loadLocalGames();
-    }
+    };
 
-    function loadLocalGames() {
-      games = JSON.parse(localStorage.getItem("fb_saved_games") || "[]");
-      renderAll();
-    }
+    refreshFromCloud();
 
     function getAllRosterPlayers() {
       const set = new Set([...DEFAULT_PLAYERS, ...customPlayers]);
@@ -321,7 +301,6 @@
       return Array.from(set);
     }
 
-    // Calculate top 3 stars from a playersData object
     function computeAutoStars(playersData) {
       const scored = Object.entries(playersData || {})
         .filter(([_, s]) => !s.dnp)
@@ -333,4 +312,560 @@
           const ff = s.ff || 0;
           const intCaught = s.intCaught || 0;
           const intThrown = s.intThrown || 0;
-          const points = (recTD * 6) + (rushTD * 6) + (defTD * 6) + (passTD * 4) + (intC
+          const points = (recTD * 6) + (rushTD * 6) + (defTD * 6) + (passTD * 4) + (intCaught * 3) + (ff * 3) - (intThrown * 2);
+          const totalTDs = recTD + rushTD + passTD + defTD;
+          return { name, points, totalTDs };
+        });
+
+      scored.sort((a, b) => b.points - a.points || b.totalTDs - a.totalTDs || a.name.localeCompare(b.name));
+      return [
+        scored[0] ? scored[0].name : "",
+        scored[1] ? scored[1].name : "",
+        scored[2] ? scored[2].name : ""
+      ];
+    }
+
+    function formatPlayerStarSummary(s) {
+      if (!s || s.dnp) return "DNP";
+      const parts = [];
+      if (s.recTD) parts.push(`${s.recTD} Rec TD`);
+      if (s.rushTD) parts.push(`${s.rushTD} Rush TD`);
+      if (s.retTD) parts.push(`${s.retTD} Ret TD`);
+      if (s.passTD) parts.push(`${s.passTD} Pass TD`);
+      if (s.defTD) parts.push(`${s.defTD} Def TD`);
+      if (s.intCaught) parts.push(`${s.intCaught} INT`);
+      if (s.ff) parts.push(`${s.ff} FF`);
+      return parts.length > 0 ? parts.join(" • ") : "0 TDs";
+    }
+
+    window.switchTab = function(tab) {
+      ["season", "games", "entry"].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        btn.className = t === tab
+          ? "px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-emerald-500 text-slate-950 flex items-center gap-1.5"
+          : "px-3.5 py-1.5 rounded-lg text-sm font-semibold text-slate-300 hover:text-white flex items-center gap-1.5";
+      });
+      if (tab === "entry" && isUnlocked) renderEntryTable();
+    };
+
+    window.checkPin = function() {
+      const val = document.getElementById("pinInput").value.trim();
+      if (val === ADMIN_PIN) {
+        isUnlocked = true;
+        document.getElementById("pinGate").classList.add("hidden");
+        document.getElementById("entryFormContainer").classList.remove("hidden");
+        document.getElementById("lockIcon").textContent = "🔓";
+        document.getElementById("pinError").classList.add("hidden");
+        renderEntryTable();
+        renderGamesList();
+      } else {
+        document.getElementById("pinError").classList.remove("hidden");
+        document.getElementById("pinInput").value = "";
+      }
+    };
+
+    window.renderEntryTable = function() {
+      const roster = getAllRosterPlayers();
+      const tbody = document.getElementById("entryTableBody");
+      const currentDraft = {};
+      roster.forEach(p => {
+        const dnpEl = document.getElementById(`dnp-${p}`);
+        if (dnpEl) {
+          currentDraft[p] = {
+            dnp: dnpEl.checked,
+            recTD: document.getElementById(`recTD-${p}`).value,
+            rushTD: document.getElementById(`rushTD-${p}`).value,
+            retTD: document.getElementById(`retTD-${p}`).value,
+            passTD: document.getElementById(`passTD-${p}`).value,
+            defTD: document.getElementById(`defTD-${p}`).value,
+            ff: document.getElementById(`ff-${p}`).value,
+            intCaught: document.getElementById(`intCaught-${p}`).value,
+            intThrown: document.getElementById(`intThrown-${p}`).value,
+          };
+        }
+      });
+
+      tbody.innerHTML = roster.map(player => {
+        const d = currentDraft[player] || { dnp: false, recTD: 0, rushTD: 0, retTD: 0, passTD: 0, defTD: 0, ff: 0, intCaught: 0, intThrown: 0 };
+        return `
+          <tr id="row-${player}" class="${d.dnp ? 'bg-slate-950 opacity-50' : ''}">
+            <td class="py-2.5 px-4 font-bold text-white">${player}</td>
+            <td class="py-2.5 px-2 text-center">
+              <input type="checkbox" id="dnp-${player}" ${d.dnp ? 'checked' : ''} onchange="toggleDnpRow('${player}')"
+                class="w-4 h-4 accent-rose-500 rounded" />
+            </td>
+            ${['recTD', 'rushTD', 'retTD', 'passTD', 'defTD', 'ff', 'intCaught', 'intThrown'].map(stat => `
+              <td class="py-2 px-1.5 text-center">
+                <input type="number" id="${stat}-${player}" value="${d[stat]}" min="0" ${d.dnp ? 'disabled' : ''}
+                  onfocus="this.select()" oninput="updateStarDropdowns()"
+                  class="w-14 text-center bg-slate-950 border border-slate-700 rounded-lg py-1.5 text-sm font-semibold text-white disabled:opacity-30" />
+              </td>
+            `).join('')}
+          </tr>
+        `;
+      }).join("");
+
+      updateStarDropdowns();
+    };
+
+    window.toggleDnpRow = function(player) {
+      const isDnp = document.getElementById(`dnp-${player}`).checked;
+      const row = document.getElementById(`row-${player}`);
+      row.classList.toggle("bg-slate-950", isDnp);
+      row.classList.toggle("opacity-50", isDnp);
+      ['recTD', 'rushTD', 'retTD', 'passTD', 'defTD', 'ff', 'intCaught', 'intThrown'].forEach(stat => {
+        document.getElementById(`${stat}-${player}`).disabled = isDnp;
+      });
+      updateStarDropdowns();
+    };
+
+    window.markStarEdited = function(idx) {
+      manualStarOverrides[idx] = true;
+    };
+
+    window.resetStarsToAuto = function() {
+      manualStarOverrides = [false, false, false];
+      updateStarDropdowns();
+    };
+
+    window.updateStarDropdowns = function() {
+      const roster = getAllRosterPlayers();
+      const draftPlayers = {};
+      const activePlayers = [];
+
+      roster.forEach(p => {
+        const dnpEl = document.getElementById(`dnp-${p}`);
+        if (!dnpEl) return;
+        const dnp = dnpEl.checked;
+        if (dnp) {
+          draftPlayers[p] = { dnp: true };
+        } else {
+          activePlayers.push(p);
+          const pureRush = parseInt(document.getElementById(`rushTD-${p}`).value) || 0;
+          const retTD = parseInt(document.getElementById(`retTD-${p}`).value) || 0;
+          draftPlayers[p] = {
+            dnp: false,
+            recTD: parseInt(document.getElementById(`recTD-${p}`).value) || 0,
+            rushTD: pureRush + retTD,
+            retTD,
+            passTD: parseInt(document.getElementById(`passTD-${p}`).value) || 0,
+            defTD: parseInt(document.getElementById(`defTD-${p}`).value) || 0,
+            ff: parseInt(document.getElementById(`ff-${p}`).value) || 0,
+            intCaught: parseInt(document.getElementById(`intCaught-${p}`).value) || 0,
+            intThrown: parseInt(document.getElementById(`intThrown-${p}`).value) || 0,
+          };
+        }
+      });
+
+      const autoStars = computeAutoStars(draftPlayers);
+      ["star1Select", "star2Select", "star3Select"].forEach((selId, idx) => {
+        const sel = document.getElementById(selId);
+        if (!sel) return;
+        const prevVal = sel.value;
+        sel.innerHTML = `<option value="">-- None --</option>` + activePlayers.map(p => `<option value="${p}">${p}</option>`).join("");
+
+        if (manualStarOverrides[idx] && activePlayers.includes(prevVal)) {
+          sel.value = prevVal;
+        } else {
+          manualStarOverrides[idx] = false;
+          sel.value = autoStars[idx] || "";
+        }
+      });
+    };
+
+    window.addNewPlayer = function() {
+      const inp = document.getElementById("newPlayerName");
+      const name = inp.value.trim();
+      if (!name) return;
+      if (!customPlayers.includes(name) && !DEFAULT_PLAYERS.includes(name)) {
+        customPlayers.push(name);
+        localStorage.setItem("fb_custom_players", JSON.stringify(customPlayers));
+      }
+      inp.value = "";
+      renderEntryTable();
+    };
+
+    window.resetEntryForm = function() {
+      document.getElementById("gameTitle").value = "";
+      document.getElementById("teamAScore").value = 0;
+      document.getElementById("teamBScore").value = 0;
+      manualStarOverrides = [false, false, false];
+      getAllRosterPlayers().forEach(p => {
+        document.getElementById(`dnp-${p}`).checked = false;
+        ['recTD', 'rushTD', 'retTD', 'passTD', 'defTD', 'ff', 'intCaught', 'intThrown'].forEach(s => {
+          document.getElementById(`${s}-${p}`).value = 0;
+        });
+        toggleDnpRow(p);
+      });
+    };
+
+    window.saveGame = async function() {
+      const roster = getAllRosterPlayers();
+      const date = document.getElementById("gameDate").value || new Date().toISOString().split("T")[0];
+      const teamA = document.getElementById("teamAName").value.trim() || "Team 1";
+      const teamB = document.getElementById("teamBName").value.trim() || "Team 2";
+      const scoreA = parseInt(document.getElementById("teamAScore").value) || 0;
+      const scoreB = parseInt(document.getElementById("teamBScore").value) || 0;
+      const title = document.getElementById("gameTitle").value.trim() || `${teamA} vs ${teamB}`;
+
+      const playersData = {};
+      roster.forEach(p => {
+        const dnp = document.getElementById(`dnp-${p}`).checked;
+        if (dnp) {
+          playersData[p] = { dnp: true };
+        } else {
+          const recTD = parseInt(document.getElementById(`recTD-${p}`).value) || 0;
+          const pureRushTD = parseInt(document.getElementById(`rushTD-${p}`).value) || 0;
+          const retTD = parseInt(document.getElementById(`retTD-${p}`).value) || 0;
+          const rushTD = pureRushTD + retTD;
+          const passTD = parseInt(document.getElementById(`passTD-${p}`).value) || 0;
+          const defTD = parseInt(document.getElementById(`defTD-${p}`).value) || 0;
+          const ff = parseInt(document.getElementById(`ff-${p}`).value) || 0;
+          const intCaught = parseInt(document.getElementById(`intCaught-${p}`).value) || 0;
+          const intThrown = parseInt(document.getElementById(`intThrown-${p}`).value) || 0;
+
+          playersData[p] = { dnp: false, recTD, rushTD, retTD, passTD, defTD, ff, intCaught, intThrown };
+        }
+      });
+
+      const stars = [
+        document.getElementById("star1Select").value,
+        document.getElementById("star2Select").value,
+        document.getElementById("star3Select").value
+      ];
+
+      const gameObj = {
+        id: "game_" + Date.now(),
+        createdAt: Date.now(),
+        date,
+        title,
+        teamA,
+        teamB,
+        scoreA,
+        scoreB,
+        players: playersData,
+        stars
+      };
+
+      const btn = document.getElementById("saveGameBtn");
+      btn.textContent = "Saving...";
+      btn.disabled = true;
+
+      try {
+        await setDoc(doc(db, "games", gameObj.id), gameObj);
+        await refreshFromCloud();
+        resetEntryForm();
+        switchTab("games");
+      } catch (err) {
+        alert("Error saving game: " + err.message);
+      } finally {
+        btn.textContent = "Save Game & Update Season Stats";
+        btn.disabled = false;
+      }
+    };
+
+    window.toggleEditGameStars = function(gameId) {
+      if (!isUnlocked) {
+        alert("Unlock Commissioner Mode in the 'Log Game' tab first (PIN: 2010) to edit 3 Stars.");
+        return;
+      }
+      const panel = document.getElementById(`edit-stars-${gameId}`);
+      if (panel) panel.classList.toggle("hidden");
+    };
+
+    window.saveEditedGameStars = async function(gameId) {
+      if (!isUnlocked) return;
+      const newStars = [
+        document.getElementById(`edit-star1-${gameId}`).value,
+        document.getElementById(`edit-star2-${gameId}`).value,
+        document.getElementById(`edit-star3-${gameId}`).value
+      ];
+      await updateDoc(doc(db, "games", gameId), { stars: newStars });
+      await refreshFromCloud();
+    };
+
+    window.resetEditedGameStars = async function(gameId) {
+      if (!isUnlocked) return;
+      const g = games.find(item => item.id === gameId);
+      if (!g) return;
+      const autoStars = computeAutoStars(g.players);
+      await updateDoc(doc(db, "games", gameId), { stars: autoStars });
+      await refreshFromCloud();
+    };
+
+    window.deleteGame = async function(gameId) {
+      if (!isUnlocked) {
+        alert("Unlock Commissioner Mode in the 'Log Game' tab first (PIN: 2010) to delete games.");
+        return;
+      }
+      if (!confirm("Delete this saved game? Season totals will automatically recalculate.")) return;
+      await deleteDoc(doc(db, "games", gameId));
+      await refreshFromCloud();
+    };
+
+    window.setSeasonMode = function(mode) {
+      seasonMode = mode;
+      document.getElementById("btn-mode-totals").className = mode === "totals"
+        ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white"
+        : "px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white";
+      document.getElementById("btn-mode-perGame").className = mode === "perGame"
+        ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white"
+        : "px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white";
+      renderSeasonTable();
+    };
+
+    window.sortSeason = function(col) {
+      if (sortCol === col) {
+        sortAsc = !sortAsc;
+      } else {
+        sortCol = col;
+        sortAsc = col === "name";
+      }
+      renderSeasonTable();
+    };
+
+    function renderSeasonTable() {
+      const roster = getAllRosterPlayers();
+      const statsMap = {};
+      roster.forEach(p => {
+        statsMap[p] = { name: p, gp: 0, recTD: 0, rushTD: 0, retTD: 0, passTD: 0, defTD: 0, ff: 0, intCaught: 0, intThrown: 0, totalTD: 0 };
+      });
+
+      games.forEach(g => {
+        if (!g.players) return;
+        Object.entries(g.players).forEach(([player, s]) => {
+          if (!statsMap[player]) {
+            statsMap[player] = { name: player, gp: 0, recTD: 0, rushTD: 0, retTD: 0, passTD: 0, defTD: 0, ff: 0, intCaught: 0, intThrown: 0, totalTD: 0 };
+          }
+          if (!s.dnp) {
+            statsMap[player].gp += 1;
+            statsMap[player].recTD += (s.recTD || 0);
+            statsMap[player].rushTD += (s.rushTD || 0);
+            statsMap[player].retTD += (s.retTD || 0);
+            statsMap[player].passTD += (s.passTD || 0);
+            statsMap[player].defTD += (s.defTD || 0);
+            statsMap[player].ff += (s.ff || 0);
+            statsMap[player].intCaught += (s.intCaught || 0);
+            statsMap[player].intThrown += (s.intThrown || 0);
+            statsMap[player].totalTD += (s.recTD || 0) + (s.rushTD || 0) + (s.passTD || 0) + (s.defTD || 0);
+          }
+        });
+      });
+
+      const rows = Object.values(statsMap).map(r => {
+        if (seasonMode === "perGame") {
+          const div = r.gp > 0 ? r.gp : 1;
+          return {
+            ...r,
+            totalTD: r.gp > 0 ? +(r.totalTD / div).toFixed(1) : 0,
+            recTD: r.gp > 0 ? +(r.recTD / div).toFixed(1) : 0,
+            rushTD: r.gp > 0 ? +(r.rushTD / div).toFixed(1) : 0,
+            retTD: r.gp > 0 ? +(r.retTD / div).toFixed(1) : 0,
+            passTD: r.gp > 0 ? +(r.passTD / div).toFixed(1) : 0,
+            defTD: r.gp > 0 ? +(r.defTD / div).toFixed(1) : 0,
+            ff: r.gp > 0 ? +(r.ff / div).toFixed(1) : 0,
+            intCaught: r.gp > 0 ? +(r.intCaught / div).toFixed(1) : 0,
+            intThrown: r.gp > 0 ? +(r.intThrown / div).toFixed(1) : 0,
+          };
+        }
+        return r;
+      });
+
+      rows.sort((a, b) => {
+        if (sortCol === "name") {
+          return sortAsc ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name);
+        }
+        return sortAsc ? a[sortCol] - b[sortCol] : b[sortCol] - a[sortCol];
+      });
+
+      document.getElementById("seasonTableBody").innerHTML = rows.map((r, idx) => `
+        <tr>
+          <td class="py-3 px-4 font-bold text-white flex items-center gap-2">
+            <span class="text-xs font-mono text-slate-500 w-4">${idx + 1}</span>
+            <span>${r.name}</span>
+          </td>
+          <td class="py-3 px-3 text-center text-slate-400 font-medium">${r.gp}</td>
+          <td class="py-3 px-3 text-center font-extrabold text-emerald-400">${r.totalTD}</td>
+          <td class="py-3 px-3 text-center font-semibold text-slate-200">${r.recTD}</td>
+          <td class="py-3 px-3 text-center font-semibold text-slate-200">${r.rushTD}</td>
+          <td class="py-3 px-3 text-center text-slate-300">${r.retTD}</td>
+          <td class="py-3 px-3 text-center font-semibold text-slate-200">${r.passTD}</td>
+          <td class="py-3 px-3 text-center font-semibold text-sky-400">${r.defTD}</td>
+          <td class="py-3 px-3 text-center text-slate-300">${r.ff}</td>
+          <td class="py-3 px-3 text-center text-slate-300">${r.intCaught}</td>
+          <td class="py-3 px-3 text-center text-rose-400/90">${r.intThrown}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderGamesList() {
+      const container = document.getElementById("gamesListContainer");
+      document.getElementById("gamesCountHeader").textContent = `${games.length} Game${games.length === 1 ? '' : 's'} Logged`;
+
+      if (games.length === 0) {
+        container.innerHTML = `
+          <div class="bg-slate-900 border border-dashed border-slate-800 rounded-2xl p-10 text-center space-y-2">
+            <div class="text-3xl">📋</div>
+            <h3 class="text-base font-bold text-white">No Games Logged Yet</h3>
+            <p class="text-xs text-slate-400">Tap <strong>Log Game</strong> in the top bar (PIN: 2010) to enter your first box score.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = games.map((g, index) => {
+        const gameNumber = games.length - index;
+        const playerEntries = Object.entries(g.players || {});
+        const activePlayerNames = playerEntries.filter(([_, s]) => !s.dnp).map(([name]) => name);
+        const stars = (g.stars && g.stars.length === 3) ? g.stars : computeAutoStars(g.players);
+
+        const starLabels = [
+          { rank: "1st Star", badgeClass: "border-amber-500/40 bg-amber-500/10 text-amber-400" },
+          { rank: "2nd Star", badgeClass: "border-slate-600/60 bg-slate-800/70 text-slate-200" },
+          { rank: "3rd Star", badgeClass: "border-amber-700/40 bg-amber-900/20 text-amber-500" }
+        ];
+
+        return `
+          <details class="group bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden" ${index === 0 ? 'open' : ''}>
+            <summary class="list-none cursor-pointer p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+              <div class="flex items-center gap-3">
+                <span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-xs font-black text-emerald-400">
+                  GAME #${gameNumber}
+                </span>
+                <div>
+                  <div class="font-bold text-white text-sm sm:text-base">${g.title}</div>
+                  <div class="text-xs text-slate-400">${g.date}</div>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-4 ml-auto">
+                <div class="flex items-center gap-2.5 bg-slate-950 px-3.5 py-1.5 rounded-xl border border-slate-800 tabular-nums">
+                  <span class="text-xs font-bold text-slate-400">${g.teamA}</span>
+                  <span class="text-lg font-black ${g.scoreA >= g.scoreB ? 'text-emerald-400' : 'text-slate-300'}">${g.scoreA}</span>
+                  <span class="text-xs text-slate-600 font-bold">-</span>
+                  <span class="text-lg font-black ${g.scoreB >= g.scoreA ? 'text-emerald-400' : 'text-slate-300'}">${g.scoreB}</span>
+                  <span class="text-xs font-bold text-slate-400">${g.teamB}</span>
+                </div>
+                <span class="text-slate-400 text-xs">▼</span>
+              </div>
+            </summary>
+
+            <div class="border-t border-slate-800">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse tabular-nums">
+                  <thead>
+                    <tr class="bg-slate-950 border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
+                      <th class="py-2.5 px-4 font-bold">Player</th>
+                      <th class="py-2.5 px-3 font-bold text-center">REC TD</th>
+                      <th class="py-2.5 px-3 font-bold text-center">RUSH TD*</th>
+                      <th class="py-2.5 px-3 font-bold text-center">RET TD</th>
+                      <th class="py-2.5 px-3 font-bold text-center">PASS TD</th>
+                      <th class="py-2.5 px-3 font-bold text-center">DEF TD</th>
+                      <th class="py-2.5 px-3 font-bold text-center">FF</th>
+                      <th class="py-2.5 px-3 font-bold text-center">INT</th>
+                      <th class="py-2.5 px-3 font-bold text-center">INT THROWN</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-800 text-xs sm:text-sm">
+                    ${playerEntries.map(([name, s]) => {
+                      if (s.dnp) {
+                        return `
+                          <tr class="bg-slate-950/50 text-slate-500">
+                            <td class="py-2.5 px-4 font-semibold">${name}</td>
+                            <td class="py-2.5 px-3 text-center font-mono text-xs">DNP</td>
+                            <td class="py-2.5 px-3 text-center font-mono text-xs">DNP</td>
+                            <td class="py-2.5 px-3 text-center font-mono text-xs">DNP</td>
+                            <td class="py-2.5 px-3 text-center font-mono text-xs">DNP</td>
+                            <td class="py-2.5 px-3 text-center font-mono text-xs">DNP</td>
+                            <td class="py-2.5 px-3 text-center font-mono text-xs">DNP</td>
+                            <td class="py-2.5 px-3 text-center font-mono text-xs">DNP</td>
+                            <td class="py-2.5 px-3 text-center font-mono text-xs">DNP</td>
+                          </tr>
+                        `;
+                      }
+                      const defTD = s.defTD || 0;
+                      return `
+                        <tr>
+                          <td class="py-2.5 px-4 font-bold text-white">${name}</td>
+                          <td class="py-2.5 px-3 text-center ${s.recTD > 0 ? 'text-emerald-400 font-bold' : 'text-slate-400'}">${s.recTD}</td>
+                          <td class="py-2.5 px-3 text-center ${s.rushTD > 0 ? 'text-emerald-400 font-bold' : 'text-slate-400'}">${s.rushTD}</td>
+                          <td class="py-2.5 px-3 text-center ${s.retTD > 0 ? 'text-amber-400 font-bold' : 'text-slate-400'}">${s.retTD}</td>
+                          <td class="py-2.5 px-3 text-center ${s.passTD > 0 ? 'text-emerald-400 font-bold' : 'text-slate-400'}">${s.passTD}</td>
+                          <td class="py-2.5 px-3 text-center ${defTD > 0 ? 'text-sky-400 font-bold' : 'text-slate-400'}">${defTD}</td>
+                          <td class="py-2.5 px-3 text-center ${s.ff > 0 ? 'text-sky-400 font-bold' : 'text-slate-400'}">${s.ff}</td>
+                          <td class="py-2.5 px-3 text-center ${s.intCaught > 0 ? 'text-sky-400 font-bold' : 'text-slate-400'}">${s.intCaught}</td>
+                          <td class="py-2.5 px-3 text-center ${s.intThrown > 0 ? 'text-rose-400 font-bold' : 'text-slate-400'}">${s.intThrown}</td>
+                        </tr>
+                      `;
+                    }).join("")}
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- 3 Stars of the Game Footer -->
+              <div class="p-4 bg-slate-950 border-t border-slate-800 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-amber-400">⭐ 3 Stars of the Game</span>
+                  <button onclick="toggleEditGameStars('${g.id}')" class="text-xs font-semibold text-slate-400 hover:text-white">
+                    Edit Stars
+                  </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  ${[0, 1, 2].map(i => {
+                    const starPlayer = stars[i];
+                    const pStats = starPlayer ? g.players[starPlayer] : null;
+                    return `
+                      <div class="rounded-xl border px-3 py-2.5 ${starLabels[i].badgeClass}">
+                        <div class="text-[10px] font-extrabold uppercase tracking-wider opacity-85">⭐ ${starLabels[i].rank}</div>
+                        <div class="text-sm font-black text-white mt-0.5">${starPlayer || "—"}</div>
+                        <div class="text-[11px] text-slate-300 mt-0.5">${starPlayer ? formatPlayerStarSummary(pStats) : ""}</div>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+
+                <div id="edit-stars-${g.id}" class="hidden pt-2 border-t border-slate-800 space-y-2.5">
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    ${[0, 1, 2].map(i => `
+                      <div>
+                        <label class="block text-[10px] font-bold text-slate-400 mb-1">${starLabels[i].rank}</label>
+                        <select id="edit-star${i + 1}-${g.id}" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-bold text-white">
+                          <option value="">-- None --</option>
+                          ${activePlayerNames.map(p => `<option value="${p}" ${stars[i] === p ? 'selected' : ''}>${p}</option>`).join("")}
+                        </select>
+                      </div>
+                    `).join("")}
+                  </div>
+                  <div class="flex flex-wrap items-center justify-end gap-2">
+                    <button onclick="resetEditedGameStars('${g.id}')" class="px-3 py-1 rounded-lg bg-slate-800 text-xs font-semibold text-slate-300">
+                      Auto-Pick Best 3
+                    </button>
+                    <button onclick="saveEditedGameStars('${g.id}')" class="px-3.5 py-1 rounded-lg bg-emerald-500 text-xs font-bold text-slate-950">
+                      Save Stars
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="px-4 py-2.5 bg-slate-950 border-t border-slate-800 flex justify-between items-center">
+                <span class="text-[11px] text-slate-500">*RUSH TD includes Kick/Punt Return TDs</span>
+                <button onclick="deleteGame('${g.id}')" class="text-xs text-rose-400 font-semibold">
+                  Delete Game
+                </button>
+              </div>
+            </div>
+          </details>
+        `;
+      }).join("");
+    }
+
+    function renderAll() {
+      renderSeasonTable();
+      renderGamesList();
+    }
+  </script>
+</body>
+</html>
+
