@@ -58,7 +58,7 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900 border border-slate-800 p-4 rounded-2xl">
         <div>
           <h2 class="text-lg font-bold text-white">Season Leaderboard</h2>
-          <p class="text-xs text-slate-400 mt-0.5">TOT TD = Rec + Rush (incl. Ret) + Def TDs (Pass TDs excluded). Tap any column to sort.</p>
+          <p class="text-xs text-slate-400 mt-0.5">TOT TD = Rec + Rush (incl. Ret) + Def TDs • ALL TD = TOT TD + Pass TDs. Tap any column to sort.</p>
         </div>
         <div class="flex items-center gap-2 bg-slate-950 p-1 rounded-xl border border-slate-800 self-start">
           <button onclick="setSeasonMode('totals')" id="btn-mode-totals" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white">
@@ -79,6 +79,7 @@
                 <th class="py-3.5 px-4 font-bold cursor-pointer hover:text-white" onclick="sortSeason('name')">Player</th>
                 <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-white" onclick="sortSeason('gp')">GP</th>
                 <th class="py-3.5 px-3 font-bold text-center cursor-pointer text-emerald-400" onclick="sortSeason('totalTD')" title="Total Scored TDs (Rec + Rush + Def)">TOT TD</th>
+                <th class="py-3.5 px-3 font-bold text-center cursor-pointer text-amber-400" onclick="sortSeason('allTD')" title="All TDs Responsible For (Rec + Rush + Def + Pass)">ALL TD</th>
                 <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-white" onclick="sortSeason('recTD')">REC TD</th>
                 <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-white" onclick="sortSeason('rushTD')">RUSH TD*</th>
                 <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-white" onclick="sortSeason('retTD')">RET TD</th>
@@ -304,7 +305,6 @@
 
     document.getElementById("gameDate").valueAsDate = new Date();
 
-    // Render cached data immediately so page NEVER appears blank or stuck
     renderAll();
 
     function setSyncBadge(state, text) {
@@ -813,14 +813,14 @@
       const roster = getAllRosterPlayers();
       const statsMap = {};
       roster.forEach(p => {
-        statsMap[p] = { name: p, gp: 0, recTD: 0, rushTD: 0, retTD: 0, passTD: 0, defTD: 0, ff: 0, intCaught: 0, intThrown: 0, totalTD: 0 };
+        statsMap[p] = { name: p, gp: 0, recTD: 0, rushTD: 0, retTD: 0, passTD: 0, defTD: 0, ff: 0, intCaught: 0, intThrown: 0, totalTD: 0, allTD: 0 };
       });
 
       games.forEach(g => {
         if (!g.players) return;
         Object.entries(g.players).forEach(([player, s]) => {
           if (!statsMap[player]) {
-            statsMap[player] = { name: player, gp: 0, recTD: 0, rushTD: 0, retTD: 0, passTD: 0, defTD: 0, ff: 0, intCaught: 0, intThrown: 0, totalTD: 0 };
+            statsMap[player] = { name: player, gp: 0, recTD: 0, rushTD: 0, retTD: 0, passTD: 0, defTD: 0, ff: 0, intCaught: 0, intThrown: 0, totalTD: 0, allTD: 0 };
           }
           if (!s.dnp) {
             statsMap[player].gp += 1;
@@ -832,7 +832,9 @@
             statsMap[player].ff += (s.ff || 0);
             statsMap[player].intCaught += (s.intCaught || 0);
             statsMap[player].intThrown += (s.intThrown || 0);
-            statsMap[player].totalTD += (s.recTD || 0) + (s.rushTD || 0) + (s.defTD || 0);
+            const scoredTD = (s.recTD || 0) + (s.rushTD || 0) + (s.defTD || 0);
+            statsMap[player].totalTD += scoredTD;
+            statsMap[player].allTD += scoredTD + (s.passTD || 0);
           }
         });
       });
@@ -843,6 +845,7 @@
           return {
             ...r,
             totalTD: r.gp > 0 ? +(r.totalTD / div).toFixed(1) : 0,
+            allTD: r.gp > 0 ? +(r.allTD / div).toFixed(1) : 0,
             recTD: r.gp > 0 ? +(r.recTD / div).toFixed(1) : 0,
             rushTD: r.gp > 0 ? +(r.rushTD / div).toFixed(1) : 0,
             retTD: r.gp > 0 ? +(r.retTD / div).toFixed(1) : 0,
@@ -871,6 +874,7 @@
           </td>
           <td class="py-3 px-3 text-center text-slate-400 font-medium">${r.gp}</td>
           <td class="py-3 px-3 text-center font-extrabold text-emerald-400">${r.totalTD}</td>
+          <td class="py-3 px-3 text-center font-extrabold text-amber-400">${r.allTD}</td>
           <td class="py-3 px-3 text-center font-semibold text-slate-200">${r.recTD}</td>
           <td class="py-3 px-3 text-center font-semibold text-slate-200">${r.rushTD}</td>
           <td class="py-3 px-3 text-center text-slate-300">${r.retTD}</td>
