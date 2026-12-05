@@ -101,7 +101,7 @@
       <div class="flex items-center justify-between bg-slate-900/70 border border-slate-800 p-4 rounded-2xl">
         <div>
           <h2 class="text-lg font-bold text-white">Saved Games</h2>
-          <p class="text-xs text-slate-400 mt-0.5">Click any game card to view the full player box score.</p>
+          <p class="text-xs text-slate-400 mt-0.5">Click any game card to view the full player box score & 3 Stars of the Game.</p>
         </div>
       </div>
 
@@ -209,6 +209,33 @@
             </table>
           </div>
 
+          <!-- 3 Stars of the Game Preview & Override -->
+          <div class="p-4 sm:p-5 bg-slate-950/90 border-t border-slate-800 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-sm font-bold text-amber-400 flex items-center gap-1.5">⭐ 3 Stars of the Game</h4>
+                <p class="text-[11px] text-slate-400">Auto-selected from game stats — or pick any player manually to override.</p>
+              </div>
+              <button type="button" onclick="resetStarsToAuto()" class="text-xs font-semibold text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded-lg transition">
+                Auto-Pick Best 3
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="bg-slate-900 border border-amber-500/30 rounded-xl p-3">
+                <label class="block text-[11px] font-extrabold uppercase tracking-wider text-amber-400 mb-1">⭐ 1st Star</label>
+                <select id="star1Select" onchange="markStarEdited(0)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white focus:outline-none focus:border-amber-400"></select>
+              </div>
+              <div class="bg-slate-900 border border-slate-700/80 rounded-xl p-3">
+                <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-300 mb-1">⭐ 2nd Star</label>
+                <select id="star2Select" onchange="markStarEdited(1)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white focus:outline-none focus:border-amber-400"></select>
+              </div>
+              <div class="bg-slate-900 border border-amber-700/40 rounded-xl p-3">
+                <label class="block text-[11px] font-extrabold uppercase tracking-wider text-amber-600 mb-1">⭐ 3rd Star</label>
+                <select id="star3Select" onchange="markStarEdited(2)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white focus:outline-none focus:border-amber-400"></select>
+              </div>
+            </div>
+          </div>
+
           <div class="p-4 bg-slate-950/60 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
             <button onclick="resetEntryForm()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 transition">
               Clear Form
@@ -226,7 +253,7 @@
   <!-- Firebase SDK + App Logic -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCG_Zz-Dj80ckx58DfpbYePJn55BAQfrAw",
@@ -251,6 +278,7 @@
     let seasonMode = "totals";
     let sortCol = "totalTD";
     let sortAsc = false;
+    let manualStarOverrides = [false, false, false];
 
     document.getElementById("gameDate").valueAsDate = new Date();
 
@@ -293,408 +321,16 @@
       return Array.from(set);
     }
 
-    window.switchTab = function(tab) {
-      ["season", "games", "entry"].forEach(t => {
-        document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
-        const btn = document.getElementById(`tab-${t}`);
-        if (t === tab) {
-          btn.className = "px-3.5 py-1.5 rounded-lg text-sm font-semibold transition bg-emerald-500 text-slate-950 flex items-center gap-1.5";
-        } else {
-          btn.className = "px-3.5 py-1.5 rounded-lg text-sm font-semibold transition text-slate-300 hover:text-white flex items-center gap-1.5";
-        }
-      });
-      if (tab === "entry") renderEntryTable();
-    };
-
-    window.checkPin = function() {
-      const val = document.getElementById("pinInput").value.trim();
-      if (val === ADMIN_PIN) {
-        isUnlocked = true;
-        document.getElementById("pinGate").classList.add("hidden");
-        document.getElementById("entryFormContainer").classList.remove("hidden");
-        document.getElementById("lockIcon").textContent = "🔓";
-        document.getElementById("pinError").classList.add("hidden");
-        renderEntryTable();
-      } else {
-        document.getElementById("pinError").classList.remove("hidden");
-        document.getElementById("pinInput").value = "";
-      }
-    };
-
-    window.renderEntryTable = function() {
-      const roster = getAllRosterPlayers();
-      const tbody = document.getElementById("entryTableBody");
-      const currentDraft = {};
-      roster.forEach(p => {
-        const dnpEl = document.getElementById(`dnp-${p}`);
-        if (dnpEl) {
-          currentDraft[p] = {
-            dnp: dnpEl.checked,
-            recTD: document.getElementById(`recTD-${p}`).value,
-            rushTD: document.getElementById(`rushTD-${p}`).value,
-            retTD: document.getElementById(`retTD-${p}`).value,
-            passTD: document.getElementById(`passTD-${p}`).value,
-            defTD: document.getElementById(`defTD-${p}`).value,
-            ff: document.getElementById(`ff-${p}`).value,
-            intCaught: document.getElementById(`intCaught-${p}`).value,
-            intThrown: document.getElementById(`intThrown-${p}`).value,
-          };
-        }
-      });
-
-      tbody.innerHTML = roster.map(player => {
-        const d = currentDraft[player] || { dnp: false, recTD: 0, rushTD: 0, retTD: 0, passTD: 0, defTD: 0, ff: 0, intCaught: 0, intThrown: 0 };
-        return `
-          <tr id="row-${player}" class="transition ${d.dnp ? 'bg-slate-950/80 opacity-50' : 'hover:bg-slate-800/30'}">
-            <td class="py-2.5 px-4 font-bold text-white sticky left-0 bg-slate-900 z-10">${player}</td>
-            <td class="py-2.5 px-2 text-center">
-              <input type="checkbox" id="dnp-${player}" ${d.dnp ? 'checked' : ''} onchange="toggleDnpRow('${player}')"
-                class="w-4 h-4 accent-rose-500 rounded cursor-pointer" />
-            </td>
-            ${['recTD', 'rushTD', 'retTD', 'passTD', 'defTD', 'ff', 'intCaught', 'intThrown'].map(stat => `
-              <td class="py-2 px-1.5 text-center">
-                <input type="number" id="${stat}-${player}" value="${d[stat]}" min="0" ${d.dnp ? 'disabled' : ''}
-                  onfocus="this.select()"
-                  class="w-14 text-center bg-slate-950 border border-slate-700 rounded-lg py-1.5 text-sm font-semibold text-white focus:outline-none focus:border-emerald-500 disabled:opacity-30" />
-              </td>
-            `).join('')}
-          </tr>
-        `;
-      }).join("");
-    };
-
-    window.toggleDnpRow = function(player) {
-      const isDnp = document.getElementById(`dnp-${player}`).checked;
-      const row = document.getElementById(`row-${player}`);
-      row.classList.toggle("bg-slate-950/80", isDnp);
-      row.classList.toggle("opacity-50", isDnp);
-      ['recTD', 'rushTD', 'retTD', 'passTD', 'defTD', 'ff', 'intCaught', 'intThrown'].forEach(stat => {
-        const inp = document.getElementById(`${stat}-${player}`);
-        inp.disabled = isDnp;
-      });
-    };
-
-    window.addNewPlayer = function() {
-      const inp = document.getElementById("newPlayerName");
-      const name = inp.value.trim();
-      if (!name) return;
-      if (!customPlayers.includes(name) && !DEFAULT_PLAYERS.includes(name)) {
-        customPlayers.push(name);
-        localStorage.setItem("fb_custom_players", JSON.stringify(customPlayers));
-      }
-      inp.value = "";
-      renderEntryTable();
-    };
-
-    window.resetEntryForm = function() {
-      document.getElementById("gameTitle").value = "";
-      document.getElementById("teamAScore").value = 0;
-      document.getElementById("teamBScore").value = 0;
-      getAllRosterPlayers().forEach(p => {
-        document.getElementById(`dnp-${p}`).checked = false;
-        ['recTD', 'rushTD', 'retTD', 'passTD', 'defTD', 'ff', 'intCaught', 'intThrown'].forEach(s => {
-          document.getElementById(`${s}-${p}`).value = 0;
-        });
-        toggleDnpRow(p);
-      });
-    };
-
-    window.saveGame = async function() {
-      const roster = getAllRosterPlayers();
-      const date = document.getElementById("gameDate").value || new Date().toISOString().split("T")[0];
-      const teamA = document.getElementById("teamAName").value.trim() || "Team 1";
-      const teamB = document.getElementById("teamBName").value.trim() || "Team 2";
-      const scoreA = parseInt(document.getElementById("teamAScore").value) || 0;
-      const scoreB = parseInt(document.getElementById("teamBScore").value) || 0;
-      const title = document.getElementById("gameTitle").value.trim() || `${teamA} vs ${teamB}`;
-
-      const playersData = {};
-      roster.forEach(p => {
-        const dnp = document.getElementById(`dnp-${p}`).checked;
-        if (dnp) {
-          playersData[p] = { dnp: true };
-        } else {
-          const recTD = parseInt(document.getElementById(`recTD-${p}`).value) || 0;
-          const pureRushTD = parseInt(document.getElementById(`rushTD-${p}`).value) || 0;
-          const retTD = parseInt(document.getElementById(`retTD-${p}`).value) || 0;
-          const rushTD = pureRushTD + retTD;
-          const passTD = parseInt(document.getElementById(`passTD-${p}`).value) || 0;
-          const defTD = parseInt(document.getElementById(`defTD-${p}`).value) || 0;
-          const ff = parseInt(document.getElementById(`ff-${p}`).value) || 0;
-          const intCaught = parseInt(document.getElementById(`intCaught-${p}`).value) || 0;
-          const intThrown = parseInt(document.getElementById(`intThrown-${p}`).value) || 0;
-
-          playersData[p] = {
-            dnp: false,
-            recTD,
-            rushTD,
-            retTD,
-            passTD,
-            defTD,
-            ff,
-            intCaught,
-            intThrown
-          };
-        }
-      });
-
-      const gameObj = {
-        id: "game_" + Date.now(),
-        createdAt: Date.now(),
-        date,
-        title,
-        teamA,
-        teamB,
-        scoreA,
-        scoreB,
-        players: playersData
-      };
-
-      const btn = document.getElementById("saveGameBtn");
-      btn.textContent = "Saving...";
-      btn.disabled = true;
-
-      try {
-        if (useFirebase && db) {
-          await setDoc(doc(db, "games", gameObj.id), gameObj);
-        } else {
-          games.unshift(gameObj);
-          localStorage.setItem("fb_saved_games", JSON.stringify(games));
-          renderAll();
-        }
-        resetEntryForm();
-        switchTab("games");
-      } catch (err) {
-        alert("Error saving game: Make sure Firestore Database is created in Test Mode! (" + err.message + ")");
-      } finally {
-        btn.textContent = "Save Game & Update Season Stats";
-        btn.disabled = false;
-      }
-    };
-
-    window.deleteGame = async function(gameId) {
-      if (!isUnlocked) {
-        alert("Unlock Commissioner Mode in the 'Log Game' tab first (PIN: 2010) to delete games.");
-        return;
-      }
-      if (!confirm("Delete this saved game? Season totals will automatically recalculate.")) return;
-
-      if (useFirebase && db) {
-        await deleteDoc(doc(db, "games", gameId));
-      } else {
-        games = games.filter(g => g.id !== gameId);
-        localStorage.setItem("fb_saved_games", JSON.stringify(games));
-        renderAll();
-      }
-    };
-
-    window.setSeasonMode = function(mode) {
-      seasonMode = mode;
-      document.getElementById("btn-mode-totals").className = mode === "totals"
-        ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white transition"
-        : "px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition";
-      document.getElementById("btn-mode-perGame").className = mode === "perGame"
-        ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white transition"
-        : "px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition";
-      renderSeasonTable();
-    };
-
-    window.sortSeason = function(col) {
-      if (sortCol === col) {
-        sortAsc = !sortAsc;
-      } else {
-        sortCol = col;
-        sortAsc = col === "name";
-      }
-      renderSeasonTable();
-    };
-
-    function renderSeasonTable() {
-      const roster = getAllRosterPlayers();
-      const statsMap = {};
-      roster.forEach(p => {
-        statsMap[p] = { name: p, gp: 0, recTD: 0, rushTD: 0, retTD: 0, passTD: 0, defTD: 0, ff: 0, intCaught: 0, intThrown: 0, totalTD: 0 };
-      });
-
-      games.forEach(g => {
-        if (!g.players) return;
-        Object.entries(g.players).forEach(([player, s]) => {
-          if (!statsMap[player]) {
-            statsMap[player] = { name: player, gp: 0, recTD: 0, rushTD: 0, retTD: 0, passTD: 0, defTD: 0, ff: 0, intCaught: 0, intThrown: 0, totalTD: 0 };
-          }
-          if (!s.dnp) {
-            statsMap[player].gp += 1;
-            statsMap[player].recTD += (s.recTD || 0);
-            statsMap[player].rushTD += (s.rushTD || 0);
-            statsMap[player].retTD += (s.retTD || 0);
-            statsMap[player].passTD += (s.passTD || 0);
-            statsMap[player].defTD += (s.defTD || 0);
-            statsMap[player].ff += (s.ff || 0);
-            statsMap[player].intCaught += (s.intCaught || 0);
-            statsMap[player].intThrown += (s.intThrown || 0);
-            statsMap[player].totalTD += (s.recTD || 0) + (s.rushTD || 0) + (s.passTD || 0) + (s.defTD || 0);
-          }
-        });
-      });
-
-      const rows = Object.values(statsMap).map(r => {
-        if (seasonMode === "perGame") {
-          const div = r.gp > 0 ? r.gp : 1;
-          return {
-            ...r,
-            totalTD: r.gp > 0 ? +(r.totalTD / div).toFixed(1) : 0,
-            recTD: r.gp > 0 ? +(r.recTD / div).toFixed(1) : 0,
-            rushTD: r.gp > 0 ? +(r.rushTD / div).toFixed(1) : 0,
-            retTD: r.gp > 0 ? +(r.retTD / div).toFixed(1) : 0,
-            passTD: r.gp > 0 ? +(r.passTD / div).toFixed(1) : 0,
-            defTD: r.gp > 0 ? +(r.defTD / div).toFixed(1) : 0,
-            ff: r.gp > 0 ? +(r.ff / div).toFixed(1) : 0,
-            intCaught: r.gp > 0 ? +(r.intCaught / div).toFixed(1) : 0,
-            intThrown: r.gp > 0 ? +(r.intThrown / div).toFixed(1) : 0,
-          };
-        }
-        return r;
-      });
-
-      rows.sort((a, b) => {
-        if (sortCol === "name") {
-          return sortAsc ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name);
-        }
-        return sortAsc ? a[sortCol] - b[sortCol] : b[sortCol] - a[sortCol];
-      });
-
-      const tbody = document.getElementById("seasonTableBody");
-      tbody.innerHTML = rows.map((r, idx) => `
-        <tr class="hover:bg-slate-800/40 transition">
-          <td class="py-3 px-4 font-bold text-white sticky left-0 bg-slate-900 z-10 flex items-center gap-2">
-            <span class="text-xs font-mono text-slate-500 w-4">${idx + 1}</span>
-            <span>${r.name}</span>
-          </td>
-          <td class="py-3 px-3 text-center text-slate-400 font-medium">${r.gp}</td>
-          <td class="py-3 px-3 text-center font-extrabold text-emerald-400">${r.totalTD}</td>
-          <td class="py-3 px-3 text-center font-semibold text-slate-200">${r.recTD}</td>
-          <td class="py-3 px-3 text-center font-semibold text-slate-200">${r.rushTD}</td>
-          <td class="py-3 px-3 text-center text-slate-300">${r.retTD}</td>
-          <td class="py-3 px-3 text-center font-semibold text-slate-200">${r.passTD}</td>
-          <td class="py-3 px-3 text-center font-semibold text-sky-400">${r.defTD}</td>
-          <td class="py-3 px-3 text-center text-slate-300">${r.ff}</td>
-          <td class="py-3 px-3 text-center text-slate-300">${r.intCaught}</td>
-          <td class="py-3 px-3 text-center text-rose-400/90">${r.intThrown}</td>
-        </tr>
-      `).join("");
-    }
-
-    function renderGamesList() {
-      const container = document.getElementById("gamesListContainer");
-      document.getElementById("gamesCountHeader").textContent = `${games.length} Game${games.length === 1 ? '' : 's'} Logged`;
-
-      if (games.length === 0) {
-        container.innerHTML = `
-          <div class="bg-slate-900/50 border border-dashed border-slate-800 rounded-2xl p-10 text-center space-y-2">
-            <div class="text-3xl">📋</div>
-            <h3 class="text-base font-bold text-white">No Games Logged Yet</h3>
-            <p class="text-xs text-slate-400">Click <strong>Log Game</strong> in the top bar (PIN: 2010) to enter your first box score.</p>
-          </div>
-        `;
-        return;
-      }
-
-      container.innerHTML = games.map((g, index) => {
-        const gameNumber = games.length - index;
-        const playerEntries = Object.entries(g.players || {});
-
-        return `
-          <details class="group bg-slate-900/80 border border-slate-800 rounded-2xl overflow-hidden shadow-lg" ${index === 0 ? 'open' : ''}>
-            <summary class="list-none cursor-pointer p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 hover:bg-slate-800/40 transition">
-              <div class="flex items-center gap-3">
-                <span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-xs font-black text-emerald-400">
-                  GAME #${gameNumber}
-                </span>
-                <div>
-                  <div class="font-bold text-white text-sm sm:text-base">${g.title}</div>
-                  <div class="text-xs text-slate-400">${g.date}</div>
-                </div>
-              </div>
-
-              <div class="flex items-center gap-4 ml-auto">
-                <div class="flex items-center gap-2.5 bg-slate-950 px-3.5 py-1.5 rounded-xl border border-slate-800 tabular-nums">
-                  <span class="text-xs font-bold text-slate-400">${g.teamA}</span>
-                  <span class="text-lg font-black ${g.scoreA >= g.scoreB ? 'text-emerald-400' : 'text-slate-300'}">${g.scoreA}</span>
-                  <span class="text-xs text-slate-600 font-bold">-</span>
-                  <span class="text-lg font-black ${g.scoreB >= g.scoreA ? 'text-emerald-400' : 'text-slate-300'}">${g.scoreB}</span>
-                  <span class="text-xs font-bold text-slate-400">${g.teamB}</span>
-                </div>
-                <span class="text-slate-400 text-xs group-open:rotate-180 transition-transform">▼</span>
-              </div>
-            </summary>
-
-            <div class="border-t border-slate-800">
-              <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse tabular-nums">
-                  <thead>
-                    <tr class="bg-slate-950/90 border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
-                      <th class="py-2.5 px-4 font-bold sticky left-0 bg-slate-950 z-10">Player</th>
-                      <th class="py-2.5 px-3 font-bold text-center">REC TD</th>
-                      <th class="py-2.5 px-3 font-bold text-center">RUSH TD*</th>
-                      <th class="py-2.5 px-3 font-bold text-center">RET TD</th>
-                      <th class="py-2.5 px-3 font-bold text-center">PASS TD</th>
-                      <th class="py-2.5 px-3 font-bold text-center">DEF TD</th>
-                      <th class="py-2.5 px-3 font-bold text-center">FF</th>
-                      <th class="py-2.5 px-3 font-bold text-center">INT</th>
-                      <th class="py-2.5 px-3 font-bold text-center">INT THROWN</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-slate-800/60 text-xs sm:text-sm">
-                    ${playerEntries.map(([name, s]) => {
-                      if (s.dnp) {
-                        return `
-                          <tr class="bg-slate-950/40 text-slate-500">
-                            <td class="py-2.5 px-4 font-semibold sticky left-0 bg-slate-950 z-10">${name}</td>
-                            <td class="py-2.5 px-3 text-center font-mono text-xs">DNP</td>
-                            <td class="py-2.5 px-3 text-center font-mono text-xs">DNP</td>
-                            <td class="py-2.5 px-3 text-center font-mono text-xs">DNP</td>
-                            <td class="py-2.5 px-3 text-center font-mono text-xs">DNP</td>
-                            <td class="py-2.5 px-3 text-center font-mono text-xs">DNP</td>
-                            <td class="py-2.5 px-3 text-center font-mono text-xs">DNP</td>
-                            <td class="py-2.5 px-3 text-center font-mono text-xs">DNP</td>
-                            <td class="py-2.5 px-3 text-center font-mono text-xs">DNP</td>
-                          </tr>
-                        `;
-                      }
-                      const defTD = s.defTD || 0;
-                      return `
-                        <tr class="hover:bg-slate-800/30">
-                          <td class="py-2.5 px-4 font-bold text-white sticky left-0 bg-slate-900 z-10">${name}</td>
-                          <td class="py-2.5 px-3 text-center ${s.recTD > 0 ? 'text-emerald-400 font-bold' : 'text-slate-400'}">${s.recTD}</td>
-                          <td class="py-2.5 px-3 text-center ${s.rushTD > 0 ? 'text-emerald-400 font-bold' : 'text-slate-400'}">${s.rushTD}</td>
-                          <td class="py-2.5 px-3 text-center ${s.retTD > 0 ? 'text-amber-400 font-bold' : 'text-slate-400'}">${s.retTD}</td>
-                          <td class="py-2.5 px-3 text-center ${s.passTD > 0 ? 'text-emerald-400 font-bold' : 'text-slate-400'}">${s.passTD}</td>
-                          <td class="py-2.5 px-3 text-center ${defTD > 0 ? 'text-sky-400 font-bold' : 'text-slate-400'}">${defTD}</td>
-                          <td class="py-2.5 px-3 text-center ${s.ff > 0 ? 'text-sky-400 font-bold' : 'text-slate-400'}">${s.ff}</td>
-                          <td class="py-2.5 px-3 text-center ${s.intCaught > 0 ? 'text-sky-400 font-bold' : 'text-slate-400'}">${s.intCaught}</td>
-                          <td class="py-2.5 px-3 text-center ${s.intThrown > 0 ? 'text-rose-400 font-bold' : 'text-slate-400'}">${s.intThrown}</td>
-                        </tr>
-                      `;
-                    }).join("")}
-                  </tbody>
-                </table>
-              </div>
-              <div class="px-4 py-2.5 bg-slate-950/70 border-t border-slate-800 flex justify-between items-center">
-                <span class="text-[11px] text-slate-500">*RUSH TD includes Kick/Punt Return TDs</span>
-                <button onclick="deleteGame('${g.id}')" class="text-xs text-rose-400 hover:text-rose-300 font-semibold">
-                  Delete Game
-                </button>
-              </div>
-            </div>
-          </details>
-        `;
-      }).join("");
-    }
-
-    function renderAll() {
-      renderSeasonTable();
-      renderGamesList();
-    }
-  </script>
-</body>
-</html>
+    // Calculate top 3 stars from a playersData object
+    function computeAutoStars(playersData) {
+      const scored = Object.entries(playersData || {})
+        .filter(([_, s]) => !s.dnp)
+        .map(([name, s]) => {
+          const recTD = s.recTD || 0;
+          const rushTD = s.rushTD || 0;
+          const passTD = s.passTD || 0;
+          const defTD = s.defTD || 0;
+          const ff = s.ff || 0;
+          const intCaught = s.intCaught || 0;
+          const intThrown = s.intThrown || 0;
+          const points = (recTD * 6) + (rushTD * 6) + (defTD * 6) + (passTD * 4) + (intC
