@@ -50,6 +50,37 @@
     </div>
   </header>
 
+  <!-- LIVE GAME BANNER (Shown automatically whenever a game has isLive: true) -->
+  <div id="liveGameBanner" class="hidden bg-slate-900 border-b-2 border-emerald-500/50">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-400 text-xs font-black uppercase tracking-wider">
+          <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span> LIVE
+        </span>
+        <div>
+          <div id="liveBannerTitle" class="text-sm font-extrabold text-white">Live Game</div>
+          <div id="liveBannerLastPlay" class="text-xs text-slate-400">Waiting for first play...</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 ml-auto">
+        <div class="flex items-center gap-2.5 bg-slate-950 px-3.5 py-1.5 rounded-xl border border-slate-800 tabular-nums">
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+          <span id="liveBannerScoreA" class="text-xl font-black text-rose-400">0</span>
+          <span class="text-xs text-slate-600 font-bold">-</span>
+          <span id="liveBannerScoreB" class="text-xl font-black text-blue-400">0</span>
+          <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+        </div>
+        <a href="watch.html" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">
+          🎙️ Voice Log
+        </a>
+        <button onclick="endLiveGame()" id="endLiveBtn" class="hidden px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 border border-amber-500/30 text-xs font-bold">
+          End Live Game
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Main Content -->
   <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
 
@@ -78,8 +109,8 @@
               <tr class="bg-slate-950 border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400 select-none">
                 <th class="py-3.5 px-4 font-bold cursor-pointer hover:text-white" onclick="sortSeason('name')">Player</th>
                 <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-white" onclick="sortSeason('gp')">GP</th>
-                <th class="py-3.5 px-3 font-bold text-center cursor-pointer text-emerald-400" onclick="sortSeason('totalTD')" title="Total Scored TDs (Rec + Rush + Def)">TOT TD</th>
-                <th class="py-3.5 px-3 font-bold text-center cursor-pointer text-amber-400" onclick="sortSeason('allTD')" title="All TDs Responsible For (Rec + Rush + Def + Pass)">ALL TD</th>
+                <th class="py-3.5 px-3 font-bold text-center cursor-pointer text-emerald-400" onclick="sortSeason('totalTD')">TOT TD</th>
+                <th class="py-3.5 px-3 font-bold text-center cursor-pointer text-amber-400" onclick="sortSeason('allTD')">ALL TD</th>
                 <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-white" onclick="sortSeason('recTD')">REC TD</th>
                 <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-white" onclick="sortSeason('rushTD')">RUSH TD*</th>
                 <th class="py-3.5 px-3 font-bold text-center cursor-pointer hover:text-white" onclick="sortSeason('retTD')">RET TD</th>
@@ -122,7 +153,7 @@
       <div id="gamesListContainer" class="space-y-4"></div>
     </section>
 
-    <!-- ==================== TAB 4: LOG / EDIT GAME (PIN PROTECTED) ==================== -->
+    <!-- ==================== TAB 4: LOG / EDIT / START LIVE GAME ==================== -->
     <section id="view-entry" class="hidden space-y-5">
 
       <!-- PIN Gate -->
@@ -132,7 +163,7 @@
         </div>
         <div>
           <h2 class="text-lg font-bold text-white">Commissioner Access</h2>
-          <p class="text-xs text-slate-400 mt-1">Enter your 4-digit PIN to log or edit game stats.</p>
+          <p class="text-xs text-slate-400 mt-1">Enter your 4-digit PIN to log, edit, or start a live voice game.</p>
         </div>
         <div class="flex justify-center gap-2">
           <input type="password" id="pinInput" maxlength="4" placeholder="••••" inputmode="numeric"
@@ -155,13 +186,13 @@
                 Editing Saved Game
               </span>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <button id="cancelEditBtn" onclick="cancelEditMode()" class="hidden text-xs font-bold px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">
                 Cancel Edit
               </button>
-              <span class="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg font-medium">
-                Tap color dot for Red / Blue
-              </span>
+              <button type="button" onclick="startLiveGame()" id="startLiveBtn" class="px-3.5 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-extrabold text-xs">
+                🎙️ Start Live Watch Game
+              </button>
             </div>
           </div>
 
@@ -199,7 +230,7 @@
           <div class="p-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="text-sm font-bold text-white">Player Box Score Entry</h3>
-              <p class="text-xs text-slate-400">Tap the dot next to a player to set Red or Blue (Owen is always Red, Mick is always Blue).</p>
+              <p class="text-xs text-slate-400">Set Red/Blue dots & DNP before tapping <strong>Start Live Watch Game</strong>, or log full stats manually below.</p>
             </div>
             <div class="flex items-center gap-2">
               <input type="text" id="newPlayerName" placeholder="Add new player..." class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
@@ -318,6 +349,7 @@
     let tdModalQueue = [];
     let editingGameId = null;
     let editingCreatedAt = null;
+    let unsubscribeLive = null;
 
     document.getElementById("gameDate").valueAsDate = new Date();
 
@@ -361,13 +393,9 @@
     async function refreshFromCloud() {
       setSyncBadge("wait", "Syncing...");
       try {
-        if (!window.firebase) {
-          throw new Error("Firebase SDK blocked");
-        }
+        if (!window.firebase) throw new Error("Firebase SDK blocked");
         if (!db) {
-          if (!firebase.apps.length) {
-            firebase.initializeApp(firebaseConfig);
-          }
+          if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
           db = firebase.firestore();
         }
 
@@ -384,11 +412,46 @@
         localStorage.setItem("fb_cached_games", JSON.stringify(games));
         setSyncBadge("ok", "Live Online Sync");
         renderAll();
+        attachLiveListener();
       } catch (err) {
         console.error("Firestore load error:", err);
         setSyncBadge("err", err.message || "Offline Mode");
         renderAll();
       }
+    }
+
+    // Automatically reflects watch voice updates in real time whenever a game has isLive: true
+    function attachLiveListener() {
+      if (!db || unsubscribeLive) return;
+      unsubscribeLive = db.collection("games").where("isLive", "==", true).onSnapshot(snap => {
+        if (snap.empty) {
+          document.getElementById("liveGameBanner").classList.add("hidden");
+          return;
+        }
+        const liveDoc = snap.docs[0];
+        const liveData = { id: liveDoc.id, ...liveDoc.data() };
+        const idx = games.findIndex(g => g.id === liveData.id);
+        if (idx >= 0) games[idx] = liveData;
+        else games.unshift(liveData);
+
+        localStorage.setItem("fb_cached_games", JSON.stringify(games));
+        updateLiveBanner(liveData);
+        renderAll();
+      }, err => console.warn("Live listener error:", err));
+    }
+
+    function updateLiveBanner(g) {
+      const banner = document.getElementById("liveGameBanner");
+      if (!g || !g.isLive) {
+        banner.classList.add("hidden");
+        return;
+      }
+      banner.classList.remove("hidden");
+      document.getElementById("liveBannerTitle").textContent = g.title || "Live Game";
+      document.getElementById("liveBannerScoreA").textContent = g.scoreA ?? 0;
+      document.getElementById("liveBannerScoreB").textContent = g.scoreB ?? 0;
+      document.getElementById("liveBannerLastPlay").textContent = g.lastPlay || "Tap Voice Log to record plays";
+      document.getElementById("endLiveBtn").classList.toggle("hidden", !isUnlocked);
     }
 
     refreshFromCloud();
@@ -460,12 +523,103 @@
         document.getElementById("entryFormContainer").classList.remove("hidden");
         document.getElementById("lockIcon").textContent = "🔓";
         document.getElementById("pinError").classList.add("hidden");
+        const liveG = games.find(g => g.isLive);
+        if (liveG) updateLiveBanner(liveG);
         if (!editingGameId) renderEntryTable();
         renderGamesList();
       } else {
         document.getElementById("pinError").classList.remove("hidden");
         document.getElementById("pinInput").value = "";
       }
+    }
+
+    async function startLiveGame() {
+      if (!isUnlocked) return;
+      const existingLive = games.find(g => g.isLive);
+      if (existingLive && !confirm("A live game is already running. Start a new one and end the previous one?")) {
+        return;
+      }
+
+      const btn = document.getElementById("startLiveBtn");
+      btn.textContent = "Starting...";
+      btn.disabled = true;
+
+      try {
+        if (existingLive) {
+          await db.collection("games").doc(existingLive.id).update({
+            isLive: false,
+            stars: computeAutoStars(existingLive.players)
+          });
+        }
+
+        const roster = getAllRosterPlayers();
+        const date = document.getElementById("gameDate").value || new Date().toISOString().split("T")[0];
+        const title = document.getElementById("gameTitle").value.trim() || `${date} (Live)`;
+        const playersData = {};
+
+        roster.forEach(p => {
+          const dnp = document.getElementById(`dnp-${p}`).checked;
+          const team = getEffectiveTeam(p, draftTeams[p]);
+          if (dnp) {
+            playersData[p] = { dnp: true, team };
+          } else {
+            playersData[p] = {
+              dnp: false,
+              team,
+              recTD: 0,
+              rushTD: 0,
+              retTD: 0,
+              passTD: 0,
+              defTD: 0,
+              sacks: 0,
+              ff: 0,
+              intCaught: 0,
+              intThrown: 0,
+              passers: []
+            };
+          }
+        });
+
+        const docId = "game_" + Date.now();
+        const gameObj = {
+          id: docId,
+          createdAt: Date.now(),
+          isLive: true,
+          lastPlay: "Game started — ready for watch voice commands",
+          playHistory: [],
+          date,
+          title,
+          scoreA: 0,
+          scoreB: 0,
+          players: playersData,
+          connections: [],
+          stars: ["", "", ""]
+        };
+
+        await db.collection("games").doc(docId).set(gameObj);
+        await refreshFromCloud();
+        switchTab("games");
+      } catch (err) {
+        alert("Error starting live game: " + err.message);
+      } finally {
+        btn.textContent = "🎙️ Start Live Watch Game";
+        btn.disabled = false;
+      }
+    }
+
+    async function endLiveGame() {
+      if (!isUnlocked) return;
+      const liveG = games.find(g => g.isLive);
+      if (!liveG) return;
+      if (!confirm("End the live game and lock in the final 3 Stars?")) return;
+
+      const autoStars = computeAutoStars(liveG.players);
+      await db.collection("games").doc(liveG.id).update({
+        isLive: false,
+        stars: autoStars
+      });
+      document.getElementById("liveGameBanner").classList.add("hidden");
+      await refreshFromCloud();
     }
 
     function cyclePlayerTeam(player) {
@@ -921,10 +1075,12 @@
       const isEdit = Boolean(editingGameId);
       const docId = isEdit ? editingGameId : ("game_" + Date.now());
       const createdAt = isEdit ? (editingCreatedAt || Date.now()) : Date.now();
+      const existingObj = isEdit ? games.find(g => g.id === docId) : null;
 
       const gameObj = {
         id: docId,
         createdAt,
+        isLive: existingObj ? Boolean(existingObj.isLive) : false,
         date,
         title,
         scoreA,
@@ -1139,7 +1295,7 @@
           <div class="col-span-full bg-slate-900 border border-dashed border-slate-800 rounded-2xl p-10 text-center space-y-2">
             <div class="text-3xl">🎯</div>
             <h3 class="text-base font-bold text-white">No QB Connections Logged Yet</h3>
-            <p class="text-xs text-slate-400">When you log Receiving TDs in <strong>Log Game</strong> and select who threw them, every QB-to-receiver duo will appear here.</p>
+            <p class="text-xs text-slate-400">When you log Receiving TDs in <strong>Log Game</strong> (or by voice on the watch), every QB-to-receiver duo will appear here.</p>
           </div>
         `;
         return;
@@ -1190,7 +1346,7 @@
           <div class="bg-slate-900 border border-dashed border-slate-800 rounded-2xl p-10 text-center space-y-2">
             <div class="text-3xl">📋</div>
             <h3 class="text-base font-bold text-white">No Games Logged Yet</h3>
-            <p class="text-xs text-slate-400">Tap <strong>Log Game</strong> in the top bar (PIN: 2010) to enter your first box score.</p>
+            <p class="text-xs text-slate-400">Tap <strong>Log Game</strong> in the top bar (PIN: 2010) to enter a box score or start a live game.</p>
           </div>
         `;
         return;
@@ -1200,7 +1356,7 @@
         const gameNumber = games.length - index;
         const playerEntries = Object.entries(g.players || {});
         const activePlayerNames = playerEntries.filter(([_, s]) => !s.dnp).map(([name]) => name);
-        const stars = (g.stars && g.stars.length === 3) ? g.stars : computeAutoStars(g.players);
+        const stars = (g.stars && g.stars.length === 3 && g.stars.some(Boolean)) ? g.stars : computeAutoStars(g.players);
 
         const starLabels = [
           { rank: "1st Star", badgeClass: "border-amber-500/40 bg-amber-500/10 text-amber-400" },
@@ -1208,15 +1364,22 @@
           { rank: "3rd Star", badgeClass: "border-amber-700/40 bg-amber-900/20 text-amber-500" }
         ];
 
+        const liveChip = g.isLive
+          ? `<span class="px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-400 text-[10px] font-black uppercase">● LIVE</span>`
+          : "";
+
         return `
-          <details class="group bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden" ${index === 0 ? 'open' : ''}>
+          <details class="group bg-slate-900 border ${g.isLive ? 'border-emerald-500/50' : 'border-slate-800'} rounded-2xl overflow-hidden" ${index === 0 ? 'open' : ''}>
             <summary class="list-none cursor-pointer p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
               <div class="flex items-center gap-3">
                 <span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-xs font-black text-emerald-400">
                   GAME #${gameNumber}
                 </span>
                 <div>
-                  <div class="font-bold text-white text-sm sm:text-base">${g.title}</div>
+                  <div class="font-bold text-white text-sm sm:text-base flex items-center gap-2">
+                    <span>${g.title}</span>
+                    ${liveChip}
+                  </div>
                   <div class="text-xs text-slate-400">${g.date}</div>
                 </div>
               </div>
@@ -1377,4 +1540,3 @@
   </script>
 </body>
 </html>
-
