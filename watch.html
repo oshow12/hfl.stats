@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>HFL Watch Voice</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background-color: #05080f; color: #f8fafc; touch-action: manipulation; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-3 text-center select-none">
+
+  <!-- Top Live Scoreboard -->
+  <div class="w-full max-w-xs pt-1 space-y-1">
+    <div id="statusTag" class="text-[10px] font-extrabold uppercase tracking-widest text-amber-400">
+      Connecting...
+    </div>
+    <div class="flex items-center justify-center gap-3 bg-slate-900/90 border border-slate-800 rounded-2xl py-1.5 px-4 tabular-nums">
+      <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+      <span id="scoreA" class="text-2xl font-black text-rose-400">0</span>
+      <span class="text-slate-600 font-bold">-</span>
+      <span id="scoreB" class="text-2xl font-black text-blue-400">0</span>
+      <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+    </div>
+  </div>
+
+  <!-- Giant Round-Watch Voice Button -->
+  <div class="my-auto flex flex-col items-center gap-2.5 w-full max-w-xs">
+    <button id="micBtn" onclick="startListening()"
+      class="w-36 h-36 rounded-full bg-emerald-500 active:scale-95 transition flex flex-col items-center justify-center shadow-lg shadow-emerald-500/20 border-4 border-emerald-300/40 text-slate-950">
+      <span class="text-4xl leading-none">🎙️</span>
+      <span id="micLabel" class="text-xs font-black uppercase tracking-wider mt-1.5">Tap to Speak</span>
+    </button>
+
+    <div id="feedbackBox" class="text-xs font-semibold text-slate-300 min-h-[2.25rem] px-2 flex items-center justify-center leading-tight">
+      Say: "Owen passing TD to Teddy"
+    </div>
+
+    <!-- Fallback / Keyboard Mic Input -->
+    <form onsubmit="submitTextCommand(event)" class="w-full flex gap-1.5 px-2">
+      <input type="text" id="manualCmdInput" placeholder="Or dictate / type play..."
+        class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-400" />
+      <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-800 text-xs font-bold text-emerald-400">
+        Log
+      </button>
+    </form>
+  </div>
+
+  <!-- Bottom Actions -->
+  <div class="w-full max-w-xs pb-1 flex items-center justify-center gap-3">
+    <button onclick="undoLastPlay()" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-[11px] font-bold text-amber-400">
+      ↩ Undo
+    </button>
+    <a href="index.html" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-[11px] font-bold text-slate-400">
+      Stats ↗
+    </a>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyCG_Zz-Dj80ckx58DfpbYePJn55BAQfrAw",
+      authDomain: "hfl-stats.firebaseapp.com",
+      projectId: "hfl-stats",
+      storageBucket: "hfl-stats.firebasestorage.app",
+      messagingSenderId: "741456367288",
+      appId: "1:741456367288:web:5c599924e53c1103afae4d"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    let liveGameId = null;
+    let liveGameData = null;
+
+    db.collection("games").where("isLive", "==", true).onSnapshot(snap => {
+      const statusEl = document.getElementById("statusTag");
+      if (snap.empty) {
+        liveGameId = null;
+        liveGameData = null;
+        statusEl.textContent = "No Live Game";
+        statusEl.className = "text-[10px] font-extrabold uppercase tracking-widest text-rose-400";
+        document.getElementById("feedbackBox").textContent = "Start a Live Game on your phone first (PIN: 2010).";
+        return;
+      }
+      const doc = snap.docs[0];
+      liveGameId = doc.id;
+      liveGameData = doc.data();
+      statusEl.textContent = "● LIVE GAME";
+      statusEl.className = "text-[10px] font-extrabold uppercase tracking-widest text-emerald-400";
+      document.getElementById("scoreA").textContent = liveGameData.scoreA ?? 0;
+      document.getElementById("scoreB").textContent = liveGameData.scoreB ?? 0;
+      if (liveGameData.lastPlay) {
+        document.getElementById("feedbackBox").textContent = liveGameData.lastPlay;
+      }
+    });
+
+    function startListening() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        document.getElementById("feedbackBox").textContent = "Tap the text box below & hit your watch keyboard mic!";
+        document.getElementById("manualCmdInput").focus();
+        return;
+      }
+
+      const rec = new SpeechRec();
+      rec.lang = "en-US";
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+
+      const btn = document.getElementById("micBtn");
+      const lbl = document.getElementById("micLabel");
+      btn.classList.replace("bg-emerald-500", "bg-rose-500");
+      lbl.textContent = "Listening...";
+
+      rec.onresult = async (event) => {
+        const transcript = event.results[0][0].transcript;
+        await processPlayCommand(transcript);
+      };
+
+      rec.onerror = (e) => {
+        document.getElementById("feedbackBox").textContent = `Mic: ${e.error}. Try typing/dictating below.`;
+      };
+
+      rec.onend = () => {
+        btn.classList.replace("bg-rose-500", "bg-emerald-500");
+        lbl.textContent = "Tap to Speak";
+      };
+
+      rec.start();
+    }
+
+    async function submitTextCommand(e) {
+      e.preventDefault();
+      const inp = document.getElementById("manualCmdInput");
+      const text = inp.value.trim();
+      if (!text) return;
+      inp.value = "";
+      await processPlayCommand(text);
+    }
+
+    function normalizeTranscript(raw) {
+      return raw.toLowerCase()
+        .replace(/touchdowns?|tds?/g, "td")
+        .replace(/interceptions?|picks?/g, "int")
+        .replace(/forced fumbles?|fumbles?/g, "ff")
+        .replace(/sacks?/g, "sack")
+        .replace(/eliot|elliott/g, "eliott")
+        .replace(/mick's|mic/g, "mick")
+        .replace(/owens|owen's/g, "owen");
+    }
+
+    function findMentionedPlayers(cleanText, roster) {
+      const matches = [];
+      roster.forEach(name => {
+        const regex = new RegExp(`\\b${name.toLowerCase()}\\b`);
+        const m = regex.exec(cleanText);
+        if (m) matches.push({ name, index: m.index });
+      });
+      matches.sort((a, b) => a.index - b.index);
+      return matches.map(m => m.name);
+    }
+
+    function getTeamForPlayer(player, playersObj) {
+      const lower = player.toLowerCase();
+      if (lower === "owen") return "red";
+      if (lower === "mick") return "blue";
+      return (playersObj[player] && playersObj[player].team) || "";
+    }
+
+    async function processPlayCommand(rawText) {
+      const fb = document.getElementById("feedbackBox");
+      if (!liveGameId || !liveGameData) {
+        fb.textContent = "No active live game found!";
+        return;
+      }
+
+      const clean = normalizeTranscript(rawText);
+      if (clean.includes("undo")) {
+        await undoLastPlay();
+        return;
+      }
+
+      const players = JSON.parse(JSON.stringify(liveGameData.players || {}));
+      const roster = Object.keys(players);
+      const mentioned = findMentionedPlayers(clean, roster);
+
+      if (mentioned.length === 0) {
+        fb.textContent = `Heard "${rawText}" — no player name recognized.`;
+        return;
+      }
+
+      let scoreA = liveGameData.scoreA || 0;
+      let scoreB = liveGameData.scoreB || 0;
+      const connections = Array.isArray(liveGameData.connections) ? [...liveGameData.connections] : [];
+      const history = Array.isArray(liveGameData.playHistory) ? [...liveGameData.playHistory] : [];
+
+      const ensureActive = (p) => {
+        if (!players[p]) {
+          players[p] = { dnp: false, team: getTeamForPlayer(p, players), recTD: 0, rushTD: 0, retTD: 0, passTD: 0, defTD: 0, sacks: 0, ff: 0, intCaught: 0, intThrown: 0, passers: [] };
+        }
+        players[p].dnp = false;
+      };
+
+      const addScoreForPlayer = (p, pts) => {
+        const team = getTeamForPlayer(p, players);
+        if (team === "red") scoreA += pts;
+        else if (team === "blue") scoreB += pts;
+      };
+
+      let summary = "";
+      let delta = { scoreA: 0, scoreB: 0, stats: [], connectionAdded: false };
+      const beforeA = scoreA, beforeB = scoreB;
+
+      // 1. Passing TD
+      if (clean.includes("td") && (clean.includes("pass") || clean.includes("threw") || clean.includes("to")) && mentioned.length >= 2) {
+        const qb = mentioned[0];
+        const wr = mentioned[1];
+        ensureActive(qb);
+        ensureActive(wr);
+        players[qb].passTD = (players[qb].passTD || 0) + 1;
+        players[wr].recTD = (players[wr].recTD || 0) + 1;
+        if (!Array.isArray(players[wr].passers)) players[wr].passers = [];
+        players[wr].passers.push(qb);
+        connections.push({ qb, receiver: wr });
+        addScoreForPlayer(wr, 6);
+        summary = `TD: ${qb} → ${wr} (+6)`;
+        delta.stats = [{ p: qb, k: "passTD", v: 1 }, { p: wr, k: "recTD", v: 1 }];
+        delta.connectionAdded = true;
+      }
+      // 2. Return TD
+      else if (clean.includes("td") && (clean.includes("return") || clean.includes("kick") || clean.includes("punt"))) {
+        const p = mentioned[0];
+        ensureActive(p);
+        players[p].retTD = (players[p].retTD || 0) + 1;
+        players[p].rushTD = (players[p].rushTD || 0) + 1;
+        addScoreForPlayer(p, 6);
+        summary = `Return TD: ${p} (+6)`;
+        delta.stats = [{ p, k: "retTD", v: 1 }, { p, k: "rushTD", v: 1 }];
+      }
+      // 3. Defensive TD
+      else if (clean.includes("pick 6") || clean.includes("pick six") || (clean.includes("td") && clean.includes("def"))) {
+        const p = mentioned[0];
+        ensureActive(p);
+        players[p].defTD = (players[p].defTD || 0) + 1;
+        if (clean.includes("pick")) players[p].intCaught = (players[p].intCaught || 0) + 1;
+        addScoreForPlayer(p, 6);
+        summary = `Def TD: ${p} (+6)`;
+        delta.stats = [{ p, k: "defTD", v: 1 }];
+        if (clean.includes("pick")) delta.stats.push({ p, k: "intCaught", v: 1 });
+      }
+      // 4. Rushing TD
+      else if (clean.includes("td")) {
+        const p = mentioned[0];
+        ensureActive(p);
+        players[p].rushTD = (players[p].rushTD || 0) + 1;
+        addScoreForPlayer(p, 6);
+        summary = `Rush TD: ${p} (+6)`;
+        delta.stats = [{ p, k: "rushTD", v: 1 }];
+      }
+      // 5. Sack
+      else if (clean.includes("sack")) {
+        const p = mentioned[0];
+        ensureActive(p);
+        players[p].sacks = (players[p].sacks || 0) + 1;
+        summary = `Sack: ${p}`;
+        delta.stats = [{ p, k: "sacks", v: 1 }];
+      }
+      // 6. Forced Fumble
+      else if (clean.includes("ff")) {
+        const p = mentioned[0];
+        ensureActive(p);
+        players[p].ff = (players[p].ff || 0) + 1;
+        summary = `Forced Fumble: ${p}`;
+        delta.stats = [{ p, k: "ff", v: 1 }];
+      }
+      // 7. Interception
+      else if (clean.includes("int")) {
+        if (clean.includes("thrown") || clean.includes("threw")) {
+          const qb = mentioned[0];
+          ensureActive(qb);
+          players[qb].intThrown = (players[qb].intThrown || 0) + 1;
+          summary = `INT Thrown: ${qb}`;
+          delta.stats = [{ p: qb, k: "intThrown", v: 1 }];
+          if (mentioned[1]) {
+            ensureActive(mentioned[1]);
+            players[mentioned[1]].intCaught = (players[mentioned[1]].intCaught || 0) + 1;
+            summary = `INT: ${mentioned[1]} (off ${qb})`;
+            delta.stats.push({ p: mentioned[1], k: "intCaught", v: 1 });
+          }
+        } else {
+          const db = mentioned[0];
+          ensureActive(db);
+          players[db].intCaught = (players[db].intCaught || 0) + 1;
+          summary = `INT: ${db}`;
+          delta.stats = [{ p: db, k: "intCaught", v: 1 }];
+          if (mentioned[1]) {
+            ensureActive(mentioned[1]);
+            players[mentioned[1]].intThrown = (players[mentioned[1]].intThrown || 0) + 1;
+            summary = `INT: ${db} (off ${mentioned[1]})`;
+            delta.stats.push({ p: mentioned[1], k: "intThrown", v: 1 });
+          }
+        }
+      } else {
+        fb.textContent = `Heard "${rawText}" — say TD, sack, INT, or fumble.`;
+        return;
+      }
+
+      delta.scoreA = scoreA - beforeA;
+      delta.scoreB = scoreB - beforeB;
+      history.push({ summary, delta });
+
+      fb.textContent = `✓ ${summary}`;
+      if (navigator.vibrate) navigator.vibrate(60);
+
+      await db.collection("games").doc(liveGameId).update({
+        scoreA,
+        scoreB,
+        players,
+        connections,
+        lastPlay: summary,
+        playHistory: history
+      });
+    }
+
+    async function undoLastPlay() {
+      const fb = document.getElementById("feedbackBox");
+      if (!liveGameId || !liveGameData || !Array.isArray(liveGameData.playHistory) || liveGameData.playHistory.length === 0) {
+        fb.textContent = "Nothing to undo.";
+        return;
+      }
+
+      const history = [...liveGameData.playHistory];
+      const last = history.pop();
+      const players = JSON.parse(JSON.stringify(liveGameData.players || {}));
+      const connections = Array.isArray(liveGameData.connections) ? [...liveGameData.connections] : [];
+
+      last.delta.stats.forEach(({ p, k, v }) => {
+        if (players[p]) {
+          players[p][k] = Math.max(0, (players[p][k] || 0) - v);
+          if (k === "recTD" && Array.isArray(players[p].passers)) {
+            players[p].passers.pop();
+          }
+        }
+      });
+
+      if (last.delta.connectionAdded && connections.length > 0) {
+        connections.pop();
+      }
+
+      const scoreA = Math.max(0, (liveGameData.scoreA || 0) - (last.delta.scoreA || 0));
+      const scoreB = Math.max(0, (liveGameData.scoreB || 0) - (last.delta.scoreB || 0));
+      const prevSummary = history.length > 0 ? history[history.length - 1].summary : "Undid last play";
+
+      await db.collection("games").doc(liveGameId).update({
+        scoreA,
+        scoreB,
+        players,
+        connections,
+        lastPlay: prevSummary,
+        playHistory: history
+      });
+
+      fb.textContent = `↩ Undid: ${last.summary}`;
+    }
+  </script>
+</body>
+</html>
