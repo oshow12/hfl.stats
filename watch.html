@@ -215,7 +215,7 @@
       let delta = { scoreA: 0, scoreB: 0, stats: [], connectionAdded: false };
       const beforeA = scoreA, beforeB = scoreB;
 
-      // 1. Passing TD
+      // 1. Passing TD (+1 pt)
       if (clean.includes("td") && (clean.includes("pass") || clean.includes("threw") || clean.includes("to")) && mentioned.length >= 2) {
         const qb = mentioned[0];
         const wr = mentioned[1];
@@ -226,39 +226,39 @@
         if (!Array.isArray(players[wr].passers)) players[wr].passers = [];
         players[wr].passers.push(qb);
         connections.push({ qb, receiver: wr });
-        addScoreForPlayer(wr, 6);
-        summary = `TD: ${qb} → ${wr} (+6)`;
+        addScoreForPlayer(wr, 1);
+        summary = `TD: ${qb} → ${wr} (+1)`;
         delta.stats = [{ p: qb, k: "passTD", v: 1 }, { p: wr, k: "recTD", v: 1 }];
         delta.connectionAdded = true;
       }
-      // 2. Return TD
+      // 2. Return TD (+1 pt)
       else if (clean.includes("td") && (clean.includes("return") || clean.includes("kick") || clean.includes("punt"))) {
         const p = mentioned[0];
         ensureActive(p);
         players[p].retTD = (players[p].retTD || 0) + 1;
         players[p].rushTD = (players[p].rushTD || 0) + 1;
-        addScoreForPlayer(p, 6);
-        summary = `Return TD: ${p} (+6)`;
+        addScoreForPlayer(p, 1);
+        summary = `Return TD: ${p} (+1)`;
         delta.stats = [{ p, k: "retTD", v: 1 }, { p, k: "rushTD", v: 1 }];
       }
-      // 3. Defensive TD
-      else if (clean.includes("pick 6") || clean.includes("pick six") || (clean.includes("td") && clean.includes("def"))) {
+      // 3. Defensive TD (+1 pt)
+      else if (clean.includes("pick 6") || clean.includes("pick six") || clean.includes("pick 1") || clean.includes("pick one") || (clean.includes("td") && clean.includes("def"))) {
         const p = mentioned[0];
         ensureActive(p);
         players[p].defTD = (players[p].defTD || 0) + 1;
         if (clean.includes("pick")) players[p].intCaught = (players[p].intCaught || 0) + 1;
-        addScoreForPlayer(p, 6);
-        summary = `Def TD: ${p} (+6)`;
+        addScoreForPlayer(p, 1);
+        summary = `Def TD: ${p} (+1)`;
         delta.stats = [{ p, k: "defTD", v: 1 }];
         if (clean.includes("pick")) delta.stats.push({ p, k: "intCaught", v: 1 });
       }
-      // 4. Rushing TD
+      // 4. Rushing TD (+1 pt)
       else if (clean.includes("td")) {
         const p = mentioned[0];
         ensureActive(p);
         players[p].rushTD = (players[p].rushTD || 0) + 1;
-        addScoreForPlayer(p, 6);
-        summary = `Rush TD: ${p} (+6)`;
+        addScoreForPlayer(p, 1);
+        summary = `Rush TD: ${p} (+1)`;
         delta.stats = [{ p, k: "rushTD", v: 1 }];
       }
       // 5. Sack
